@@ -4,6 +4,7 @@
   "private": true,
   "description": "RCU Pro 雀庄录分小程序（部署脚本依赖）",
   "scripts": {
+    "test": "node --test tests/*.test.js",
     "deploy:cloud": "node scripts/deploy-cloud.js"
   },
   "devDependencies": {

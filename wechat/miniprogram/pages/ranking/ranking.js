@@ -1,13 +1,14 @@
-const { danColor, danChip, avatarColor, danIcon, ranking, me } = require('../../utils/data')
+const { danColor, danChip, avatarColor, danIcon } = require('../../utils/data')
 const { BACKGROUNDS, AVATAR_FRAME } = require('../../utils/cardAssets')
-
-// 模拟档案（中田花落）在站点的真实头像，用于模拟模式 Dock 预览
-const MOCK_ME_AVATAR = 'https://rcu-league.com/rcu-pro/images/players/22226.jpg'
 
 // 榜单快照的最长有效期：超过则进入榜单页时后台重新抓取源站
 const REFRESH_INTERVAL = 60 * 1000
 // 列表分片渲染步长（首屏条数 / 每次加载追加条数）
 const RENDER_STEP = 60
+// 与网页默认参榜筛选一致：段位榜满 30 半庄，Rating 榜满 10 局。
+// fetchRanking 按 players.json 原顺序写快照；源站已排好段位榜，不能跨段位只比较 DP。
+const DP_MIN_GAMES = 30
+const RATING_MIN_GAMES = 10
 
 // 四圣兽：按最近一场半庄顺位选卡片主色（1 朱雀 / 2 青龙 / 3 白虎 / 4 玄武）
 const BEASTS = {
@@ -39,6 +40,8 @@ function mapLeaguePlayer(p, rank) {
     top2rate: ((p.top2_rate || 0) * 100).toFixed(1) + '%',
     dp: p.dp || 0,
     dpMax: p.dp_max || 120,
+    progress: Math.max(0, Math.min(100, ((Number(p.dp) || 0) / (Number(p.dp_max) || 120)) * 100)),
+    rankText: rank < 10 ? '0' + rank : String(rank),
     rating: p.r != null ? Number(p.r).toFixed(1) : '—',
     matches: (p.games || 0) + '半庄',
     winrate: ((p.first_rate || 0) * 100).toFixed(1) + '%',
@@ -59,14 +62,26 @@ Page({
   data: {
     statusBarHeight: 0,
     mode: 'dp',
-    empty: false,
+    empty: true,
+    hasSnapshot: false,
+    dpMinGames: DP_MIN_GAMES,
+    ratingMinGames: RATING_MIN_GAMES,
+    loading: true,
+    syncing: false,
+    syncStatus: 'idle',
+    syncTimeText: '',
+    sourceTimeText: '',
+    keyword: '',
+    // 按段位记住加载失败，榜单切换、搜索及玩家档案共用文字回退。
+    failedDanIcons: {},
+    searching: false,
+    resultCount: 0,
     podium: [],
     list: [],
-    dock: {},
     modal: null,
     modalVisible: false,
     card: {},
-    // 快照的源站生成时间，用于展示「数据更新于」
+    // 源站生成时间，与云端同步时间分别展示。
     dataUpdatedAt: '',
     // 列表增量渲染：首屏 60 位，上滑继续加载
     hasMore: false,
@@ -88,25 +103,51 @@ Page({
   },
 
   // ===== 站点榜单：通过云函数读快照（服务端读，避免前端权限/1MB 限制） =====
-  buildData() {
-    this.fetchSnapshot()
-      .then((data) => {
-        const players = data.players || []
-        console.log('[ranking] 快照读取', players.length, 'generated_at', data.generated_at)
-        this._leaguePlayers = players
-        this.setData(
-          Object.assign({ dataUpdatedAt: data.generated_at || '' }, this.applyLeague(players))
-        )
-        // 快照过期则在后台重新抓取源站，完成后自动刷新页面
-        this.refreshIfStale(data.syncedAt)
-      })
-      .catch((e) => {
-        this._lastRefreshError = '读取快照失败：' + (((e && (e.errMsg || e.message)) || e) + '')
-        console.warn('[ranking] 快照读取失败，使用本地兜底', e)
-        this.setData(this.buildMock())
-        // 首次还没有快照：直接触发一次抓取
-        this.refreshIfStale(0)
-      })
+  async buildData() {
+    if (this._loadingSnapshot) return
+    this._loadingSnapshot = true
+    this.setData({ loading: !this._leaguePlayers })
+    try {
+      const data = await this.fetchSnapshot()
+      this.acceptSnapshot(data)
+      // 页面首次打开读取已有快照，过期时在后台同步，不阻挡浏览。
+      await this.refreshIfStale(data.syncedAt)
+    } catch (e) {
+      this._lastRefreshError = '读取快照失败：' + ((e && (e.errMsg || e.message)) || String(e))
+      // 不用演示数据冒充实时榜单；已有数据时保留，首次失败时尝试同步。
+      this.setData({ loading: false, syncStatus: 'error' })
+      await this.refreshIfStale(0)
+    } finally {
+      this._loadingSnapshot = false
+      this.setData({ loading: false })
+    }
+  },
+
+  acceptSnapshot(data) {
+    if (!data || !Array.isArray(data.players) || !data.players.length) {
+      throw new Error('榜单快照为空')
+    }
+    this._leaguePlayers = data.players
+    const source = data.generated_at || ''
+    this.setData({
+      ...this.applyLeague(data.players),
+      hasSnapshot: true,
+      dataUpdatedAt: source,
+      sourceTimeText: String(source).replace('T', ' ').slice(0, 16),
+      syncTimeText: this.formatSyncTime(data.syncedAt),
+      syncStatus: 'ready',
+      loading: false,
+    })
+  },
+
+  formatSyncTime(value) {
+    if (!value) return ''
+    const date = new Date(value)
+    if (!Number.isFinite(date.getTime())) return ''
+    // 源站与雀庄以北京时间为准，避免设备所在时区改变日期文案。
+    const local = new Date(date.getTime() + 8 * 3600 * 1000)
+    const pad = (n) => String(n).padStart(2, '0')
+    return `${pad(local.getUTCMonth() + 1)}-${pad(local.getUTCDate())} ${pad(local.getUTCHours())}:${pad(local.getUTCMinutes())}`
   },
 
   // 读取榜单快照（走云函数）
@@ -125,23 +166,19 @@ Page({
     if (at && Date.now() - at < REFRESH_INTERVAL) return true
     this._refreshing = true
     this._lastRefreshError = ''
+    this.setData({ syncing: true, syncStatus: 'syncing' })
     try {
       const { result } = await wx.cloud.callFunction({ name: 'fetchRanking' })
       if (!(result && result.ok)) {
         throw new Error((result && result.msg) || 'fetchRanking 返回失败')
       }
       const data = await this.fetchSnapshot()
-      const players = data.players || []
-      if (!players.length) throw new Error('快照为空')
-      this._leaguePlayers = players
-      this.setData(
-        Object.assign({ dataUpdatedAt: data.generated_at || '' }, this.applyLeague(players))
-      )
-      console.log('[ranking] 快照已刷新', data.generated_at, players.length)
+      this.acceptSnapshot(data)
       return true
     } catch (e) {
       const raw = (e && (e.errMsg || e.message)) || String(e)
       this._lastRefreshError = raw
+      this.setData({ syncStatus: 'error' })
       console.warn('[ranking] 榜单抓取失败', raw, e)
       // 云函数未部署时给出明确提示，避免误以为「不更新」
       if (/FUNCTION_NOT_FOUND|找不到云函数|-501000/.test(raw)) {
@@ -150,17 +187,16 @@ Page({
       return false
     } finally {
       this._refreshing = false
+      this.setData({ syncing: false, loading: false })
     }
   },
 
-  // 手动同步：点击「数据更新于 …」触发，失败直接弹完整原因
+  // 手动同步仅刷新网页快照，不涉及录分或结算。
   async manualRefresh() {
     if (this._refreshing) return
-    wx.showLoading({ title: '同步中…', mask: true })
     const ok = await this.refreshIfStale(0)
-    wx.hideLoading()
     if (ok) {
-      wx.showToast({ title: '已同步 ' + (this.data.dataUpdatedAt || ''), icon: 'none' })
+      wx.showToast({ title: '已同步网页榜单', icon: 'none' })
     } else {
       wx.showModal({
         title: '同步失败',
@@ -170,7 +206,7 @@ Page({
     }
   },
 
-  // 抓取榜单 → 页面结构（段位榜按 dp，Rating 榜按 r）
+  // 网页默认口径：段位榜按源站顺序筛选，Rating 榜满 10 局后按 r 降序。
   // 返回数据对象，由调用方合并进一次 setData，避免切换时先渲染旧数据
   applyLeague(players, mode = this.data.mode) {
     // 每位选手的压缩 history 单独存一份，避免塞进列表 dataset
@@ -179,47 +215,55 @@ Page({
       if (p && p.h) this._histMap[String(p.uid)] = p.h
     })
     const isRating = mode === 'rating'
-    const key = isRating ? 'r' : 'dp'
-    const sorted = players.slice().sort((a, b) => (Number(b[key]) || 0) - (Number(a[key]) || 0))
+    const minGames = isRating ? RATING_MIN_GAMES : DP_MIN_GAMES
+    // filter 保留源站顺序且生成新数组，既有快照也能直接使用，不改写原始数据。
+    const sorted = players.filter((p) => (Number(p.games) || 0) >= minGames)
+    if (isRating) sorted.sort((a, b) => (Number(b.r) || 0) - (Number(a.r) || 0))
 
-    // 巅峰三座展示顺序：2 位、1 位、3 位
-    const podium = [sorted[1], sorted[0], sorted[2]]
-      .map((p, i) => (p ? mapLeaguePlayer(p, i === 0 ? 2 : i === 1 ? 1 : 3) : null))
+    this._rankedPlayers = sorted.map((p, i) => mapLeaguePlayer(p, i + 1))
+    // 巅峰三座按 2 / 1 / 3 排列；搜索时使用完整榜单，保留原始名次。
+    const podium = [this._rankedPlayers[1], this._rankedPlayers[0], this._rankedPlayers[2]]
       .filter(Boolean)
-    // 第 4 名之后全部入列，分片渲染（首屏 60 位，上滑继续加载）
-    this._fullList = sorted.slice(3).map((p, i) => mapLeaguePlayer(p, i + 4))
-    const count = this._renderCount || RENDER_STEP
-    const list = this._fullList.slice(0, count)
-
-    // 名次按当前榜单口径在抓取数据中定位
-    const myIndex = sorted.findIndex((p) => p.name === me.name)
-    const dock = {
-      name: me.name,
-      initial: me.name.charAt(0),
-      avColor: avatarColor(me.name),
-      avatar: MOCK_ME_AVATAR,
-      dan: me.dan,
-      danIcon: danIcon(me.dan),
-      rating: me.rating,
-      matches: me.matchCount + '半庄',
-      rank: myIndex >= 0 ? myIndex + 1 : '--',
-      gap: '53.4',
-      dp: me.danPoint,
-      dpMax: me.danPointMax,
-      progress: Math.round((me.danPoint / me.danPointMax) * 1000) / 10,
-    }
-
     return {
       podium,
-      list,
-      dock,
-      empty: false,
+      empty: sorted.length === 0,
       totalCount: sorted.length,
-      hasMore: this._fullList.length > list.length,
+      ...this.buildVisibleList(),
     }
   },
 
-  // 上滑 / 点击加载更多
+  buildVisibleList() {
+    const keyword = this.data.keyword.trim().toLowerCase()
+    const all = this._rankedPlayers || []
+    const idQuery = keyword.replace(/^#/, '')
+    this._fullList = keyword
+      ? all.filter((p) =>
+          p.name.toLowerCase().includes(keyword) ||
+          (idQuery && String(p.uid || '').toLowerCase().includes(idQuery))
+        )
+      : all.slice(3)
+    const count = this._renderCount || RENDER_STEP
+    return {
+      list: this._fullList.slice(0, count),
+      hasMore: this._fullList.length > count,
+      searching: !!keyword,
+      resultCount: this._fullList.length,
+    }
+  },
+
+  onSearchInput(e) {
+    this._renderCount = RENDER_STEP
+    this.setData({ keyword: e.detail.value })
+    this.setData(this.buildVisibleList())
+  },
+
+  clearSearch() {
+    this._renderCount = RENDER_STEP
+    this.setData({ keyword: '' })
+    this.setData(this.buildVisibleList())
+  },
+
+  // 上滑 / 点击加载更多；关键字过滤后仍按原榜名次排列。
   showMore() {
     if (!this._fullList || !this.data.hasMore) return
     this._renderCount = Math.min(this._fullList.length, (this._renderCount || RENDER_STEP) + RENDER_STEP)
@@ -233,70 +277,22 @@ Page({
     this.showMore()
   },
 
-  // 兜底：抓取数据不可用时使用本地模拟榜单
-  buildMock(mode = this.data.mode) {
-    const isRating = mode === 'rating'
-    const sortKey = isRating ? 'rating' : 'dp'
-    const all = [...ranking.podium, ...ranking.list].sort(
-      (a, b) => Number(b[sortKey]) - Number(a[sortKey])
-    )
-    const top = all.slice(0, 3)
-    const rest = all.slice(3)
-
-    // 巅峰三座展示顺序：2 位、1 位、3 位
-    const podium = [top[1], top[0], top[2]].filter(Boolean).map((p, i) => ({
-      ...p,
-      rank: i === 0 ? 2 : i === 1 ? 1 : 3,
-      initial: p.name.charAt(0),
-      avColor: avatarColor(p.name),
-      solid: danColor(p.dan),
-      isKirin: p.dan === '麒麟位',
-      chip: danChip(p.dan),
-      danIcon: danIcon(p.dan),
-    }))
-
-    const list = rest.map((p, i) => ({
-      ...p,
-      rank: i + 4,
-      initial: p.name.charAt(0),
-      avColor: avatarColor(p.name),
-      chip: danChip(p.dan),
-      danIcon: danIcon(p.dan),
-    }))
-
-    const dock = {
-      name: me.name,
-      initial: me.name.charAt(0),
-      avColor: avatarColor(me.name),
-      avatar: MOCK_ME_AVATAR,
-      dan: me.dan,
-      danIcon: danIcon(me.dan),
-      rating: me.rating,
-      matches: me.matchCount + '半庄',
-      rank: all.findIndex((p) => p.name === me.name) + 1 || '--',
-      gap: '53.4',
-      dp: me.danPoint,
-      dpMax: me.danPointMax,
-      progress: Math.round((me.danPoint / me.danPointMax) * 1000) / 10,
-    }
-
-    return { podium, list, dock, empty: false, hasMore: false, totalCount: podium.length + list.length }
-  },
-
   switchMode(e) {
     const mode = e.currentTarget.dataset.mode
-    if (mode === this.data.mode) return
-    // 已抓取到榜单则本地重排；未就绪先用本地兜底顶上
-    const next = this._leaguePlayers
-      ? this.applyLeague(this._leaguePlayers, mode)
-      : this.buildMock(mode)
+    if (!['dp', 'rating'].includes(mode) || mode === this.data.mode) return
+    this._renderCount = RENDER_STEP
+    const next = this._leaguePlayers ? this.applyLeague(this._leaguePlayers, mode) : {}
     this.setData({
       mode,
-      // 交替动画名，让相同元素的入场动画重新播放
       animName: this.data.animName === 'rankInA' ? 'rankInB' : 'rankInA',
       ...next,
     })
-    if (!this._leaguePlayers) this.buildData()
+  },
+
+  onDanIconError(e) {
+    const dan = e.currentTarget.dataset.dan
+    if (!danIcon(dan) || this.data.failedDanIcons[dan]) return
+    this.setData({ failedDanIcons: { ...this.data.failedDanIcons, [dan]: true } })
   },
 
   openPlayer(e) {
