@@ -1,0 +1,658 @@
+.page {
+  /* 整页一屏高：录分卡贴底，与底部保持固定距离 */
+  min-height: 100vh;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+  /* 底部留白 = 自定义 tabBar(118rpx) + 中间浮起按钮外伸 + 间距 + 安全区 */
+  padding-bottom: calc(200rpx + env(safe-area-inset-bottom));
+}
+
+.main {
+  flex: 1;
+  padding-top: 56px;
+  padding-left: 24rpx;
+  padding-right: 24rpx;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 20rpx;
+}
+
+/* 顶栏工具 */
+
+/* 顶层胶囊 */
+.top-row {
+  display: flex;
+  gap: 14rpx;
+}
+.pill {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 10rpx;
+  padding: 14rpx 20rpx;
+  background: #ffffff;
+  border: 1px solid #e5e0d3;
+  border-radius: 999px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03);
+  min-width: 0;
+}
+/* 已到店：整颗胶囊换成浅绿底 + 墨绿描边，与未到店明显区分 */
+.pill--loc--on {
+  background: #eaf6ee;
+  border-color: #9fc7ae;
+  box-shadow: 0 6rpx 16rpx rgba(27, 58, 45, 0.12);
+}
+.pill--loc--on .pill-text {
+  color: #14301f;
+  font-weight: 700;
+}
+.pill-ico {
+  font-size: 26rpx;
+}
+.pill-ico--muted {
+  color: #787f89;
+}
+.pill-text {
+  font-size: 22rpx;
+  font-weight: 600;
+  color: #191d24;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pill-input {
+  flex: 1;
+  font-size: 22rpx;
+  color: #191d24;
+  min-width: 0;
+}
+.pill-placeholder {
+  color: #787f89;
+}
+
+/* 候选面板 */
+.panel {
+  background: #ffffff;
+  border: 1px solid #e5e0d3;
+  border-radius: 20rpx;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03);
+  overflow: hidden;
+}
+.panel-tabs {
+  display: flex;
+  border-bottom: 1px solid rgba(229, 224, 211, 0.7);
+  background: #fbf9f5;
+}
+.panel-tab {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 8rpx;
+  padding: 16rpx 20rpx;
+  font-size: 22rpx;
+}
+.panel-tab + .panel-tab {
+  border-left: 1px solid rgba(229, 224, 211, 0.7);
+}
+.panel-tab--on {
+  background: #ffffff;
+}
+.panel-tab-ico--blue {
+  color: #2b6cb0;
+}
+.panel-tab-ico--orange {
+  color: #d9730d;
+}
+.panel-tab-title {
+  font-weight: 700;
+  color: #191d24;
+}
+.panel-tab-title--muted {
+  color: #787f89;
+  font-weight: 600;
+}
+.panel-tab-count {
+  font-size: 18rpx;
+  color: #787f89;
+  background: #f0ede4;
+  border-radius: 999px;
+  padding: 2rpx 12rpx;
+  font-weight: 600;
+}
+.panel-body {
+  /* 最多展示 6 行，超出后在列表区域内滑动（露出的半行提示可滚动） */
+  max-height: 420rpx;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+.panel-row {
+  display: flex;
+  align-items: center;
+  gap: 8rpx;
+  padding: 14rpx 20rpx;
+  border-bottom: 1px solid rgba(229, 224, 211, 0.4);
+  /* 左侧状态色条：在店为深绿，离店为透明 */
+  border-left: 6rpx solid transparent;
+}
+.panel-row--in {
+  background: #eaf6ee; /* 在店玩家浅绿底 */
+  border-left-color: #1b3a2d;
+}
+.panel-row--off {
+  background: #ffffff;
+}
+.panel-row--in .panel-row-name {
+  color: #14170f;
+}
+.panel-row--off .panel-row-name {
+  color: #6f7974;
+  font-weight: 600;
+}
+.panel-row-dot {
+  font-size: 18rpx;
+  flex-shrink: 0;
+}
+.dot--on {
+  color: #1b3a2d;
+}
+.dot--off {
+  color: #bec9c3;
+}
+.panel-row-name {
+  flex: 1;
+  min-width: 0;
+  font-size: 22rpx;
+  font-weight: 700;
+  color: #191d24;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: left;
+}
+.panel-row-inst {
+  font-size: 16rpx;
+  color: #ffffff;
+  background: #1b3a2d;
+  border: 1px solid #1b3a2d;
+  border-radius: 6rpx;
+  padding: 0 8rpx;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+/* 本人标识：列表中可见，但不可被选入席位 */
+.panel-row-self {
+  font-size: 16rpx;
+  color: #6f7974;
+  background: #f1eee7;
+  border: 1px solid #e5e0d3;
+  border-radius: 6rpx;
+  padding: 0 8rpx;
+  flex-shrink: 0;
+}
+/* 空态：整栏居中 */
+.panel-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8rpx;
+  padding: 48rpx 20rpx;
+  background: #fcfbf8;
+}
+.panel-empty-ico {
+  font-size: 40rpx;
+  color: #dcdad3;
+}
+.panel-empty-text {
+  font-size: 18rpx;
+  color: #a0aec0;
+}
+
+/* 席位面板 */
+.seat-panel {
+  /* 列表较短时也贴在底部，与底部距离固定 */
+  margin-top: auto;
+  padding: 24rpx;
+  display: flex;
+  flex-direction: column;
+  gap: 18rpx;
+}
+.seat-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.seat-head-left {
+  display: flex;
+  align-items: baseline;
+  gap: 12rpx;
+}
+.seat-head-label {
+  font-size: 26rpx;
+  font-weight: 700;
+  color: #191d24;
+}
+.seat-head-val {
+  font-size: 30rpx;
+  font-weight: 700;
+  color: #e58a13;
+}
+.seat-head-note {
+  font-size: 20rpx;
+  color: #787f89;
+}
+
+.seat-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16rpx;
+}
+.seat-row {
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+}
+.seat-box {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: #f6f3ec;
+  border: 1px solid #e5e0d3;
+  border-radius: 16rpx;
+  padding: 12rpx 16rpx;
+}
+.seat-box-left {
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+  min-width: 0;
+}
+.wind {
+  width: 44rpx;
+  height: 44rpx;
+  border-radius: 10rpx;
+  background: rgba(254, 178, 68, 0.25);
+  color: #845400;
+  font-weight: 700;
+  font-size: 22rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.seat-name {
+  font-size: 22rpx;
+  font-weight: 700;
+  color: #191d24;
+}
+.seat-name--empty {
+  color: #bec9c3;
+  font-weight: 400;
+}
+.seat-close {
+  color: #bec9c3;
+  font-size: 24rpx;
+  padding: 4rpx;
+}
+.seat-score {
+  width: 160rpx;
+  background: #ffffff;
+  border: 1px solid #e5e0d3;
+  border-radius: 16rpx;
+  padding: 12rpx 16rpx;
+  text-align: center;
+  flex-shrink: 0;
+}
+.seat-input {
+  width: 100%;
+  text-align: center;
+  font-size: 26rpx;
+  font-weight: 700;
+  color: #191d24;
+}
+/* 未开局时分数输入禁用观感 */
+.seat-input--off {
+  color: #b9b3a8;
+}
+
+/* 备注 */
+.remark {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: #fcf9f2;
+  border: 1px solid #e5e0d3;
+  border-radius: 16rpx;
+  padding: 14rpx 20rpx;
+  margin-top: 2rpx;
+}
+.remark-input {
+  flex: 1;
+  font-size: 22rpx;
+  color: #191d24;
+}
+.remark-placeholder {
+  color: #787f89;
+}
+.remark-count {
+  margin-left: 12rpx;
+  font-size: 20rpx;
+  color: #bec9c3;
+}
+
+/* 启动行 */
+.start-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20rpx;
+  padding-top: 4rpx;
+}
+.start-btn {
+  flex: 1;
+  padding: 22rpx 0;
+  border-radius: 16rpx;
+  background: #e58a13;
+  color: #ffffff;
+  font-size: 26rpx;
+  font-weight: 700;
+  letter-spacing: 1rpx;
+  text-align: center;
+}
+
+/* ===== 候选玩家段位 ===== */
+.panel-row-dan {
+  font-size: 18rpx;
+  color: #845400;
+  background: #fdf5eb;
+  border: 1px solid #fae5cb;
+  border-radius: 6rpx;
+  padding: 2rpx 8rpx;
+  flex-shrink: 0;
+}
+.panel-row-dan-img {
+  height: 30rpx;
+  width: auto;
+  flex-shrink: 0;
+}
+
+/* ===== 结算结果弹层 ===== */
+.result-mask {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  background: rgba(0, 0, 0, 0.4);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 48rpx;
+}
+.result-card {
+  width: 100%;
+  max-width: 600rpx;
+  background: #fcf9f2;
+  border-radius: 20rpx;
+  padding: 32rpx;
+  box-shadow: 0 12rpx 32rpx rgba(18, 20, 16, 0.18);
+}
+.result-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 20rpx;
+}
+.result-title {
+  font-size: 34rpx;
+  font-weight: 700;
+  color: #1c1c18;
+}
+.result-sub {
+  font-size: 20rpx;
+  color: #6f7974;
+}
+.result-row {
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+  padding: 16rpx 0;
+  border-bottom: 1px solid #e5e2db;
+}
+.result-rank {
+  width: 48rpx;
+  height: 48rpx;
+  border-radius: 12rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 26rpx;
+  font-weight: 700;
+  color: #ffffff;
+  flex-shrink: 0;
+}
+.rank-gold {
+  background: #d9a441;
+}
+.rank-silver {
+  background: #9aa3a8;
+}
+.rank-bronze {
+  background: #b0743a;
+}
+.rank-gray {
+  background: #8a8a82;
+}
+.result-mid {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.result-name {
+  font-size: 28rpx;
+  font-weight: 600;
+  color: #1c1c18;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.result-dan {
+  font-size: 20rpx;
+  color: #6f7974;
+}
+.result-right {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  flex-shrink: 0;
+}
+.result-score {
+  font-size: 26rpx;
+  font-weight: 600;
+  color: #3f4945;
+}
+.result-pt {
+  font-size: 24rpx;
+  font-weight: 700;
+}
+.pt-pos {
+  color: #2e8b6f;
+}
+.pt-neg {
+  color: #dc2626;
+}
+.result-close {
+  margin-top: 24rpx;
+  width: 100%;
+  background: #14170f;
+  color: #ffffff;
+  font-size: 28rpx;
+  font-weight: 600;
+  border-radius: 12rpx;
+  padding: 20rpx 0;
+  border: none;
+  line-height: 1.4;
+}
+.result-close::after {
+  border: none;
+}
+
+/* ===== 录分视觉强化 ===== */
+.main {
+  padding-left: 28rpx;
+  padding-right: 28rpx;
+  gap: 24rpx;
+}
+
+.top-row {
+  gap: 16rpx;
+}
+
+.pill {
+  padding: 16rpx 20rpx;
+  border-color: #dce7de;
+  background: rgba(255,255,255,0.86);
+  box-shadow: 0 6rpx 16rpx rgba(18, 20, 16, 0.05);
+}
+
+.panel {
+  border-color: #dfe8e1;
+  border-radius: 24rpx;
+  box-shadow: 0 8rpx 22rpx rgba(18, 20, 16, 0.06);
+}
+
+.panel-tabs {
+  padding: 6rpx;
+  background: #edf4ee;
+}
+
+.panel-tab {
+  border-radius: 16rpx;
+}
+
+.panel-tab--on {
+  background: #ffffff;
+  box-shadow: 0 4rpx 12rpx rgba(35, 78, 55, 0.08);
+}
+
+.panel-body {
+  background: rgba(255,255,255,0.64);
+}
+
+.panel-row {
+  border-bottom-color: #edf2ee;
+  padding-top: 18rpx;
+  padding-bottom: 18rpx;
+}
+
+.seat-panel {
+  padding: 24rpx;
+}
+
+.seat-head {
+  padding-bottom: 4rpx;
+}
+
+.seat-head-val {
+  /* 大号等宽数字 HUD（display-score-mobile 风格） */
+  color: #bc730c;
+  font-size: 44rpx;
+  line-height: 52rpx;
+  font-weight: 700;
+  font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', 'Microsoft YaHei', sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 校验状态色：通过=深绿 / 还差=橙 / 超出=红 */
+.remain--ok {
+  color: #14170f;
+}
+.remain--short {
+  color: #bc730c;
+}
+.remain--over {
+  color: #dc2626;
+}
+
+/* 状态徽章 */
+.seat-badge {
+  font-size: 18rpx;
+  font-weight: 600;
+  border-radius: 999rpx;
+  padding: 2rpx 14rpx;
+  border: 1px solid transparent;
+  align-self: center;
+}
+.badge--ok {
+  color: #14170f;
+  border-color: rgba(20, 23, 15, 0.45);
+  background: rgba(20, 23, 15, 0.06);
+}
+.badge--short {
+  color: #845400;
+  border-color: rgba(228, 138, 19, 0.4);
+  background: #fdf5eb;
+}
+.badge--over {
+  color: #c4453c;
+  border-color: rgba(220, 38, 38, 0.4);
+  background: #fdedeb;
+}
+
+.seat-box {
+  border-color: #dfe8e1;
+  border-radius: 18rpx;
+  background: #f5f9f5;
+}
+
+.wind {
+  background: linear-gradient(145deg, #fff0c9, #f8d98e);
+  border: 1px solid #efd08a;
+}
+
+.seat-score {
+  border-color: #d5e1d7;
+  border-radius: 18rpx;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.8);
+}
+
+.seat-input {
+  color: #14170f;
+}
+
+.remark {
+  background: #f7faf7;
+  border-color: #dfe8e1;
+}
+
+.start-btn {
+  background: linear-gradient(135deg, #e8a634, #c6760c);
+  border-radius: 18rpx;
+  box-shadow: 0 9rpx 18rpx rgba(193, 116, 12, 0.22);
+}
+
+/* 未满足校验：灰态禁用观感（保留可点击以弹提示） */
+.start-btn--off {
+  background: #e5e2db;
+  color: #6f7974;
+  box-shadow: none;
+}
+
+.result-mask {
+  background: rgba(11, 25, 21, 0.54);
+}
+
+.result-card {
+  border: 1px solid #e0e9e1;
+  border-radius: 28rpx;
+  box-shadow: 0 20rpx 50rpx rgba(15, 47, 35, 0.25);
+}
+
+.result-close {
+  background: linear-gradient(135deg, #14170f, #1b3a2d);
+  border-radius: 16rpx;
+}

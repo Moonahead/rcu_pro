@@ -1,0 +1,194 @@
+<view class="page">
+  <!-- 深色顶栏 -->
+  <view class="hud-header" style="padding-top: {{statusBarHeight}}px">
+    <view class="hud-header-inner container">
+      <view class="hud-left">
+        <image class="logo-img" src="/images/logo.png" mode="heightFix" />
+      </view>
+      <view class="hud-title">个人中心</view>
+      <view class="hud-right"></view>
+    </view>
+  </view>
+
+  <!-- 主内容 -->
+  <view class="main container" style="padding-top: {{statusBarHeight + 60}}px">
+    <!-- 登录引导（未登录） -->
+    <view wx:if="{{!loggedIn}}" class="login-card card">
+      <view class="login-hero">雀</view>
+      <view class="login-title">微信一键登录</view>
+      <view class="login-desc">登录后同步你的段位、Rating 与对局数据</view>
+      <button class="login-btn {{loading ? 'login-btn--loading' : ''}}" bindtap="doLogin" disabled="{{loading}}">{{loading ? '登录中…' : '微信一键登录'}}</button>
+      <view class="login-note">头像与昵称非必填 · 可稍后在档案中完善</view>
+    </view>
+
+    <!-- 已登录：身份卡 + 晋阶通道 -->
+    <block wx:else>
+    <!-- 身份卡 -->
+    <view class="id-card card">
+      <view class="id-top">
+        <view class="id-avatar-wrap">
+          <button class="id-avatar-btn" open-type="chooseAvatar" bindchooseavatar="onChooseAvatar">
+            <image wx:if="{{player.avatar}}" class="id-avatar-img" src="{{player.avatar}}" mode="aspectFill" />
+            <view wx:else class="id-avatar" style="background: linear-gradient(145deg, {{player.avColor}}, #1b3a2d);">{{player.initial}}</view>
+          </button>
+          <view class="id-pro num">PRO</view>
+        </view>
+        <view class="id-meta">
+          <view class="id-name-line">
+            <view class="id-name-tap" hover-class="id-name-tap--pressed" hover-stay-time="80" bindtap="openNickEdit">
+              <text class="id-name">{{player.name}}</text>
+              <text class="id-name-edit icon icon-chevron"></text>
+            </view>
+            <view class="v-dot icon icon-check"></view>
+            <image wx:if="{{player.danIcon}}" class="id-dan-img" src="{{player.danIcon}}" mode="heightFix" />
+            <view wx:else class="id-dan">{{player.dan}}</view>
+          </view>
+          <view class="id-idline">
+            <view class="id-copy" hover-class="id-copy--pressed" hover-stay-time="80" bindtap="copyId">
+              <text class="num">ID: {{player.id}}</text>
+              <text class="id-copy-ico icon icon-copy"></text>
+            </view>
+            <text class="id-sep">|</text>
+            <text class="id-qualified {{player.qualified ? 'id-qualified--done' : 'id-qualified--pending'}}">{{player.qualified ? '已达标' : '冲段中'}} ({{player.matchCount}}/30半庄)</text>
+          </view>
+          <text class="id-bio">“{{player.bio}}”</text>
+        </view>
+      </view>
+
+      <!-- Rating 栏 -->
+      <view class="id-rating-bar" hover-class="id-rating-bar--pressed" hover-stay-time="100" bindtap="goProfile">
+        <view class="id-rating-left">
+          <text class="id-rating-label">RATING</text>
+          <text class="id-rating-val num">{{player.rating}}</text>
+          <text class="id-rating-delta num {{player.ratingDeltaTone}}">{{player.ratingDeltaDisplay}}</text>
+        </view>
+        <view class="id-rating-right">
+          <text>档案详情</text>
+          <text class="chev icon icon-chevron"></text>
+        </view>
+      </view>
+    </view>
+
+    <!-- 晋阶通道 -->
+    <view class="prog-card card">
+      <view class="prog-head">
+        <view class="prog-title">
+          <text class="prog-title-ico icon icon-trophy"></text>
+          <text class="prog-title-text">{{player.dan}}晋阶通道</text>
+        </view>
+        <view class="prog-dp num">
+          <text class="prog-dp-val">{{player.danPoint}}</text>
+          <text class="prog-dp-max"> / {{player.danPointMax}} DP</text>
+        </view>
+      </view>
+      <view class="prog-bar">
+        <view class="prog-bar-fill" style="width: {{player.progress}}%;"></view>
+      </view>
+      <view class="prog-foot">
+        <text class="prog-rate">当前晋级率 <text class="num">{{player.progress}}%</text></text>
+        <text class="prog-gap">距 <text class="prog-gap-strong">{{player.nextDan}}</text> 晋级还差 <text class="prog-gap-strong num">{{player.gap}}</text> DP</text>
+      </view>
+      <view class="prog-grid">
+        <view wx:for="{{telemetry}}" wx:key="label" class="prog-cell">
+          <text class="prog-cell-label">{{item.label}}</text>
+          <text class="prog-cell-val num {{item.accent ? 't-primary' : ''}} {{item.accent2 ? 't-secondary' : ''}}">{{item.value}}</text>
+        </view>
+      </view>
+    </view>
+    </block>
+
+    <!-- 核心业务舱 -->
+    <view class="section">
+      <view class="section-label">核心业务舱</view>
+      <view class="service-grid">
+        <view
+          wx:for="{{services}}"
+          wx:key="title"
+          class="service-card card {{item.tone === 'orange' ? 'service-card--orange' : 'service-card--green'}}"
+          hover-class="service-card--pressed"
+          hover-stay-time="80"
+          data-title="{{item.title}}"
+          bindtap="tapService"
+        >
+          <view class="service-top">
+            <view class="service-icon">
+              <text class="service-icon-img icon {{item.icon}}"></text>
+            </view>
+            <view class="service-tag num">{{item.tag}}</view>
+          </view>
+          <view class="service-body">
+            <text class="service-title">{{item.title}}</text>
+            <text class="service-desc">{{item.desc}}</text>
+          </view>
+        </view>
+      </view>
+    </view>
+
+    <!-- 雀庄实用工具 -->
+    <view class="section">
+      <view class="section-label">雀庄实用工具</view>
+      <view class="tool-list card">
+        <view
+          wx:for="{{tools}}"
+          wx:key="title"
+          class="tool-row"
+          hover-class="tool-row--pressed"
+          hover-stay-time="100"
+          data-title="{{item.title}}"
+          bindtap="tapTool"
+        >
+          <text class="tool-icon icon {{item.icon}}"></text>
+          <view class="tool-meta">
+            <text class="tool-title">{{item.title}}</text>
+            <text class="tool-desc">{{item.desc}}</text>
+          </view>
+          <view class="tool-right">
+            <block wx:if="{{item.dot}}">
+              <view class="tool-dot"></view>
+              <text class="tool-status">{{item.status}}</text>
+            </block>
+            <view wx:elif="{{item.badge}}" class="tool-badge num {{item.badgeGreen ? 'tool-badge--green' : ''}}">{{item.badge}}</view>
+            <text class="chev tool-chev icon icon-chevron"></text>
+          </view>
+        </view>
+      </view>
+    </view>
+
+    <!-- 模拟模式开关 -->
+    <view class="simulate-card card">
+      <view class="simulate-left">
+        <text class="simulate-icon icon icon-simulate"></text>
+        <view class="simulate-meta">
+          <text class="simulate-title">模拟模式</text>
+          <text class="simulate-desc">开启后榜单展示抓取的联赛数据与模拟档案</text>
+        </view>
+      </view>
+      <switch checked="{{simulate}}" color="#14170f" bindchange="toggleSimulate" />
+    </view>
+
+    <!-- 页脚 -->
+    <view class="footer">
+      <view class="switch-btn" hover-class="switch-btn--pressed" hover-stay-time="100" bindtap="switchAccount">
+        <text class="switch-ico icon icon-exit"></text>
+        <text class="switch-title">退出登录</text>
+      </view>
+      <view class="footer-version">
+        <text class="footer-version-text num">{{version}}</text>
+        <text class="footer-league">{{league}}</text>
+      </view>
+    </view>
+  </view>
+</view>
+
+<!-- 昵称编辑弹层 -->
+<view wx:if="{{nickModal}}" class="nick-mask" bindtap="cancelNickEdit">
+  <view class="nick-modal" catchtap="noop">
+    <view class="nick-modal-title">修改昵称</view>
+    <view class="nick-modal-sub">2-10 字 · 可用微信昵称快捷填充</view>
+    <input class="nick-modal-input" type="nickname" model:value="{{nickInput}}" placeholder="输入新昵称" placeholder-class="nick-modal-ph" maxlength="10" confirm-type="done" bindconfirm="saveNickEdit" />
+    <view class="nick-modal-actions">
+      <view class="nick-modal-btn nick-modal-btn--ghost" bindtap="cancelNickEdit">取消</view>
+      <view class="nick-modal-btn nick-modal-btn--solid {{nickSaving ? 'nick-modal-btn--busy' : ''}}" bindtap="saveNickEdit">{{nickSaving ? '保存中…' : '保存'}}</view>
+    </view>
+  </view>
+</view>

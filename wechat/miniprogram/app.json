@@ -1,0 +1,29 @@
+{
+  "pages": [
+    "pages/ranking/ranking",
+    "pages/record/record",
+    "pages/me/me",
+    "pages/profile/profile"
+  ],
+  "window": {
+    "backgroundColor": "#fcf9f2",
+    "backgroundTextStyle": "dark",
+    "navigationStyle": "custom",
+    "navigationBarTextStyle": "black"
+  },
+  "tabBar": {
+    "custom": true,
+    "color": "#8c918c",
+    "selectedColor": "#1e6b57",
+    "backgroundColor": "#ffffff",
+    "borderStyle": "white",
+    "list": [
+      { "pagePath": "pages/ranking/ranking", "text": "榜单" },
+      { "pagePath": "pages/record/record", "text": "录分" },
+      { "pagePath": "pages/me/me", "text": "我的" }
+    ]
+  },
+  "sitemapLocation": "sitemap.json",
+  "style": "v2",
+  "lazyCodeLoading": "requiredComponents"
+}

@@ -1,0 +1,17 @@
+<view class="tab-bar">
+  <block wx:for="{{list}}" wx:key="pagePath">
+    <!-- 中间录分按钮：上浮圆形加号 -->
+    <view wx:if="{{item.center}}" class="tab-item tab-item--center">
+      <view class="fab" data-index="{{index}}" data-path="{{item.pagePath}}" bindtap="switchTab">
+        <view class="fab-plus"></view>
+      </view>
+      <view class="tab-label tab-label--center">{{item.text}}</view>
+    </view>
+
+    <!-- 普通 tab -->
+    <view wx:else class="tab-item" data-index="{{index}}" data-path="{{item.pagePath}}" bindtap="switchTab">
+      <image class="tab-icon" src="{{selected === index ? item.iconActive : item.icon}}" />
+      <view class="tab-label {{selected === index ? 'tab-label--active' : ''}}">{{item.text}}</view>
+    </view>
+  </block>
+</view>

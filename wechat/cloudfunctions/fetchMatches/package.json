@@ -1,0 +1,9 @@
+{
+  "name": "fetchMatches",
+  "version": "1.0.0",
+  "description": "抓取站点月度对局数据入库（site_matches）",
+  "main": "index.js",
+  "dependencies": {
+    "wx-server-sdk": "~2.6.3"
+  }
+}

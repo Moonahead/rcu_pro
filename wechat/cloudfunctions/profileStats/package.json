@@ -1,0 +1,9 @@
+{
+  "name": "profileStats",
+  "version": "1.0.0",
+  "description": "按 matches 聚合当前玩家档案（趋势 / 顺位分布 / 最近对局）",
+  "main": "index.js",
+  "dependencies": {
+    "wx-server-sdk": "~2.6.3"
+  }
+}

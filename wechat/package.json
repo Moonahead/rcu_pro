@@ -1,0 +1,12 @@
+{
+  "name": "rcu-pro-wechat",
+  "version": "1.0.0",
+  "private": true,
+  "description": "RCU Pro 雀庄录分小程序（部署脚本依赖）",
+  "scripts": {
+    "deploy:cloud": "node scripts/deploy-cloud.js"
+  },
+  "devDependencies": {
+    "miniprogram-ci": "^2.0.0"
+  }
+}

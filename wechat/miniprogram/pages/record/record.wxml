@@ -1,0 +1,153 @@
+<view class="page">
+  <!-- 深色顶栏 -->
+  <view class="hud-header" style="padding-top: {{statusBarHeight}}px">
+    <view class="hud-header-inner container">
+      <view class="hud-left">
+        <image class="logo-img" src="/images/logo.png" mode="heightFix" />
+      </view>
+      <view class="hud-title">录分</view>
+    </view>
+  </view>
+
+  <!-- 主内容 -->
+  <view class="main container" style="padding-top: {{statusBarHeight + 68}}px">
+    <!-- 顶层快捷操作 -->
+    <view class="top-row">
+      <view class="pill pill--loc {{inStore ? 'pill--loc--on' : ''}}" bindtap="scanCheckIn">
+        <text class="pill-ico icon {{inStore ? 'icon-location--on' : 'icon-location'}}"></text>
+        <text class="pill-text">{{location}}</text>
+        <text class="pill-ico pill-ico--muted icon icon-search"></text>
+      </view>
+      <view class="pill pill--search">
+        <text class="pill-ico pill-ico--muted icon icon-search"></text>
+        <input class="pill-input" placeholder="搜索注册玩家" placeholder-class="pill-placeholder" value="{{searchKey}}" bindinput="onSearchInput" />
+      </view>
+    </view>
+
+    <!-- 候选玩家面板（每页 6 位，超出翻页） -->
+    <view class="panel">
+      <view class="panel-tabs">
+        <view class="panel-tab {{panelTab === 'inStore' ? 'panel-tab--on' : ''}}" data-tab="inStore" bindtap="switchPanelTab">
+          <text class="panel-tab-ico panel-tab-ico--blue icon icon-pin"></text>
+          <text class="panel-tab-title {{panelTab === 'inStore' ? '' : 'panel-tab-title--muted'}}">在店玩家</text>
+          <text class="panel-tab-count num">{{inStoreCount}}人</text>
+        </view>
+        <view class="panel-tab {{panelTab === 'all' ? 'panel-tab--on' : ''}}" data-tab="all" bindtap="switchPanelTab">
+          <text class="panel-tab-ico panel-tab-ico--orange icon icon-star"></text>
+          <text class="panel-tab-title {{panelTab === 'all' ? '' : 'panel-tab-title--muted'}}">全部注册</text>
+          <text class="panel-tab-count num">{{allCount}}人</text>
+        </view>
+      </view>
+      <view class="panel-body">
+        <view wx:if="{{loadingPlayers && !panelList.length}}" class="panel-empty">
+          <text class="panel-empty-text">正在加载玩家…</text>
+        </view>
+        <view wx:elif="{{!panelList.length}}" class="panel-empty">
+          <text class="panel-empty-ico icon icon-search"></text>
+          <text class="panel-empty-text">{{emptyText}}</text>
+        </view>
+        <block wx:else>
+          <view
+            wx:for="{{panelList}}"
+            wx:key="id"
+            class="panel-row {{item.inStore ? 'panel-row--in' : 'panel-row--off'}}"
+            data-id="{{item.id}}"
+            data-name="{{item.name}}"
+            data-dan="{{item.dan}}"
+            bindtap="pickPlayer"
+          >
+            <text class="panel-row-dot {{item.inStore ? 'dot--on' : 'dot--off'}}">{{item.inStore ? '◉' : '○'}}</text>
+            <text class="panel-row-name">{{item.name}}</text>
+            <text wx:if="{{item.isMe}}" class="panel-row-self">本人</text>
+            <text wx:if="{{item.inStore}}" class="panel-row-inst">在店</text>
+            <image wx:if="{{item.danIcon}}" class="panel-row-dan-img" src="{{item.danIcon}}" mode="heightFix" />
+            <text wx:else class="panel-row-dan">{{item.dan}}</text>
+          </view>
+        </block>
+      </view>
+    </view>
+
+    <!-- 录分卡：贴近底部，与底部保持固定距离 -->
+    <view class="panel seat-panel">
+      <!-- 剩余分数 HUD -->
+      <view class="seat-head">
+        <view class="seat-head-left">
+          <text class="seat-head-label">剩余分数</text>
+          <text class="seat-head-val num remain--{{remainState}}">{{remainDisplay}}</text>
+          <view class="seat-badge badge--{{remainState}}">{{remainText}}</view>
+        </view>
+        <text class="seat-head-note num">目标原点：{{targetOrigin}}</text>
+      </view>
+
+      <!-- 四位选手席位 -->
+      <view class="seat-list">
+        <view wx:for="{{seats}}" wx:key="wind" class="seat-row">
+          <view class="seat-box">
+            <view class="seat-box-left">
+              <view class="wind">{{item.wind}}</view>
+              <text class="seat-name {{item.name ? '' : 'seat-name--empty'}}">{{item.name || '点击选择'}}</text>
+            </view>
+            <view wx:if="{{!started}}" class="seat-close icon icon-close" data-index="{{index}}" bindtap="removeSeat"></view>
+          </view>
+          <view class="seat-score">
+            <!-- text 类型才能在键盘里输入负号；输入内容在 onScoreInput 里过滤为「可选负号 + 数字」 -->
+            <input
+              class="seat-input num {{started ? '' : 'seat-input--off'}}"
+              type="text"
+              confirm-type="done"
+              value="{{item.score}}"
+              data-index="{{index}}"
+              disabled="{{!started}}"
+              bindinput="onScoreInput"
+            />
+          </view>
+        </view>
+      </view>
+
+      <!-- 备注 -->
+      <view class="remark">
+        <input
+          class="remark-input"
+          maxlength="10"
+          placeholder="添加备注(10字以内)"
+          placeholder-class="remark-placeholder"
+          value="{{remark}}"
+          bindinput="onRemarkInput"
+        />
+        <text class="remark-count num">{{remarkLen}}/10</text>
+      </view>
+
+      <!-- 启动：未开局先开局，开局后再录分结算 -->
+      <view class="start-row">
+        <button
+          class="start-btn {{(started ? allReady : filled) ? '' : 'start-btn--off'}}"
+          bindtap="startGame"
+        >
+          {{started ? (allReady ? '录分结算' : '四家合计需等于 100,000') : (filled ? '开始对局' : '请先选齐四位选手')}}
+        </button>
+      </view>
+    </view>
+  </view>
+
+  <!-- 结算结果弹层 -->
+  <view wx:if="{{result}}" class="result-mask" bindtap="closeResult">
+    <view class="result-card" catchtap="noop">
+      <view class="result-head">
+        <text class="result-title">对局结算</text>
+        <text class="result-sub num">RCU PRO · v1.13</text>
+      </view>
+      <view wx:for="{{result}}" wx:key="id" class="result-row">
+        <view class="result-rank {{item.displayRank === 1 ? 'rank-gold' : item.displayRank === 2 ? 'rank-silver' : item.displayRank === 3 ? 'rank-bronze' : 'rank-gray'}}">{{item.displayRank}}</view>
+        <view class="result-mid">
+          <text class="result-name">{{item.name}}</text>
+          <text class="result-dan">{{item.danBefore}} → {{item.danAfter}}</text>
+        </view>
+        <view class="result-right">
+          <text class="result-score num">{{item.score}}</text>
+          <text class="result-pt num {{item.pt >= 0 ? 'pt-pos' : 'pt-neg'}}">{{item.pt >= 0 ? '+' : ''}}{{item.pt}}pt</text>
+        </view>
+      </view>
+      <button class="result-close" bindtap="closeResult">完成</button>
+    </view>
+  </view>
+</view>

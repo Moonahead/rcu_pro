@@ -1,0 +1,9 @@
+{
+  "name": "checkIn",
+  "version": "1.0.0",
+  "description": "扫码到店签到（12小时时效）",
+  "main": "index.js",
+  "dependencies": {
+    "wx-server-sdk": "~2.6.3"
+  }
+}

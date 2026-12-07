@@ -1,0 +1,9 @@
+{
+  "name": "submitMatch",
+  "version": "1.0.0",
+  "description": "提交对局并结算（RCU Pro v1.13）",
+  "main": "index.js",
+  "dependencies": {
+    "wx-server-sdk": "~2.6.3"
+  }
+}

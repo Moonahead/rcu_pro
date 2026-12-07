@@ -1,0 +1,141 @@
+.tab-bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 112rpx;
+  padding-bottom: env(safe-area-inset-bottom);
+  background: #ffffff;
+  border-top: 1px solid #f0eee6;
+  box-shadow: 0 -2px 12px rgba(0, 0, 0, 0.04);
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  padding-left: 24rpx;
+  padding-right: 24rpx;
+  box-sizing: border-box;
+  z-index: 200;
+}
+
+.tab-item {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 112rpx;
+}
+
+.tab-icon {
+  width: 44rpx;
+  height: 44rpx;
+  margin-bottom: 6rpx;
+}
+
+.tab-label {
+  font-size: 22rpx;
+  line-height: 1;
+  color: #8c918c;
+  font-weight: 500;
+}
+
+.tab-label--active {
+  color: #14170f;
+}
+
+/* 中间上浮圆形按钮 */
+.tab-item--center {
+  position: relative;
+}
+
+.fab {
+  width: 108rpx;
+  height: 108rpx;
+  margin-top: -64rpx;
+  border-radius: 50%;
+  background: #14170f;
+  border: 8rpx solid #ffffff;
+  box-shadow: var(--shadow-float);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+}
+
+.fab-plus {
+  position: relative;
+  width: 40rpx;
+  height: 40rpx;
+}
+
+.fab-plus::before,
+.fab-plus::after {
+  content: '';
+  position: absolute;
+  background: #ffffff;
+  border-radius: 4rpx;
+}
+
+.fab-plus::before {
+  left: 50%;
+  top: 0;
+  bottom: 0;
+  width: 6rpx;
+  transform: translateX(-50%);
+}
+
+.fab-plus::after {
+  top: 50%;
+  left: 0;
+  right: 0;
+  height: 6rpx;
+  transform: translateY(-50%);
+}
+
+.tab-label--center {
+  margin-top: 8rpx;
+  color: #14170f;
+}
+
+/* ===== Tab bar polish ===== */
+.tab-bar {
+  height: 118rpx;
+  background: rgba(255, 255, 255, 0.94);
+  border-top: 1px solid rgba(218, 229, 220, 0.9);
+  box-shadow: 0 -10rpx 30rpx rgba(34, 74, 53, 0.09);
+  backdrop-filter: blur(18px);
+}
+
+.tab-item {
+  height: 118rpx;
+}
+
+.tab-icon {
+  width: 42rpx;
+  height: 42rpx;
+  opacity: 0.88;
+}
+
+.tab-label {
+  font-size: 21rpx;
+  letter-spacing: 1rpx;
+}
+
+.tab-label--active,
+.tab-label--center {
+  color: #14170f;
+  font-weight: 700;
+}
+
+.fab {
+  width: 112rpx;
+  height: 112rpx;
+  margin-top: -68rpx;
+  background: linear-gradient(145deg, #1b3a2d, #0e100d);
+  border: 7rpx solid #f6faf6;
+  box-shadow: 0 12rpx 30rpx rgba(10, 12, 10, 0.3), inset 0 1px 0 rgba(255,255,255,0.28);
+}
+
+.tab-label--center {
+  margin-top: 10rpx;
+}

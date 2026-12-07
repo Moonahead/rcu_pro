@@ -1,0 +1,234 @@
+<view class="page">
+  <!-- 深色顶栏 -->
+  <view class="hud-header" style="padding-top: {{statusBarHeight}}px">
+    <view class="hud-header-inner container">
+      <view class="hud-left">
+        <view class="back-btn icon icon-back" bindtap="goBack"></view>
+        <image class="logo-img" src="/images/logo.png" mode="heightFix" />
+      </view>
+      <view class="hud-title">个人档案</view>
+      <view class="hud-right"></view>
+    </view>
+  </view>
+
+  <!-- 主内容 -->
+  <view class="main container" style="padding-top: {{statusBarHeight + 56}}px">
+    <!-- 未登录（登录态就绪后才显示，避免已登录时闪一帧） -->
+    <view wx:if="{{ready && !loggedIn}}" class="login-card card">
+      <view class="login-hero">雀</view>
+      <view class="login-title">尚未登录</view>
+      <view class="login-desc">登录后可查看你的个人档案与对战数据</view>
+      <button class="login-btn" bindtap="goLogin">去登录</button>
+    </view>
+
+    <!-- 已登录 -->
+    <block wx:if="{{loggedIn}}">
+    <!-- 选手卡 -->
+    <view class="pcard card">
+      <text class="pcard-watermark num">{{player.id}}</text>
+      <view class="pcard-top">
+        <view class="pcard-avatar-wrap">
+          <image wx:if="{{player.avatar}}" class="pcard-avatar-img hud-corner" src="{{player.avatar}}" mode="aspectFill" />
+          <view wx:else class="pcard-avatar hud-corner" style="background: {{player.avColor}};">{{player.initial}}</view>
+          <view class="pcard-pro num">PRO</view>
+        </view>
+        <view class="pcard-meta">
+          <view class="pcard-cardline">
+            <text class="pcard-cardlabel num">◆ RCU PRO PROFILE</text>
+            <text class="pcard-cardid num">{{player.id}}</text>
+          </view>
+          <view class="pcard-name-line">
+            <text class="pcard-name">{{player.name}}</text>
+            <view class="pcard-online"></view>
+          </view>
+          <text class="pcard-bio">“{{player.bio}}”</text>
+        </view>
+      </view>
+
+      <!-- Rating：右侧大号金色数字 -->
+      <view class="pcard-rating">
+        <view class="pcard-rating-left">
+          <view class="pcard-matches num">{{player.matchCount}} 半庄</view>
+          <text class="pcard-peak num">峰值 R {{player.peakRating}}</text>
+        </view>
+        <view class="pcard-rating-right">
+          <text class="pcard-rating-label">RATING</text>
+          <text class="pcard-rating-val num">{{player.rating}}</text>
+        </view>
+      </view>
+
+      <!-- 段位 + RANK EXP + 进度条 -->
+      <view class="pcard-prog">
+        <view class="pcard-prog-head">
+          <image wx:if="{{player.danIcon}}" class="pcard-dan-img" src="{{player.danIcon}}" mode="heightFix" />
+          <text wx:else class="pcard-dan-text">{{player.dan}}</text>
+          <view class="pcard-exp">
+            <text class="pcard-exp-label num">RANK EXP</text>
+            <view class="pcard-exp-val num">
+              {{player.danPoint}}<text class="pcard-exp-max"> / {{player.danPointMax}} PT</text>
+            </view>
+          </view>
+        </view>
+        <view class="pcard-prog-bar">
+          <view class="pcard-prog-fill" style="width: {{player.progress}}%;"></view>
+        </view>
+        <text class="pcard-prog-gap num">距离下一段还差 {{player.gap}} PT</text>
+      </view>
+    </view>
+
+    <!-- 六宫格统计 -->
+    <view class="section">
+      <view class="section-head">
+        <view class="section-head-left">
+          <view class="section-bar"></view>
+          <text class="section-title num">核心竞技表现</text>
+        </view>
+        <text class="section-note num">常规战术分析</text>
+      </view>
+      <view class="stats-grid">
+        <view wx:for="{{stats}}" wx:key="label" class="stat-cell card">
+          <text class="stat-label num">{{item.label}}</text>
+          <view class="stat-value">
+            <text class="stat-num num {{item.tone === 'green' ? 'stat-green' : ''}} {{item.tone === 'orange' ? 'stat-orange' : ''}} {{item.tone === 'blue' ? 'stat-blue' : ''}} {{item.tone === 'emerald' ? 'stat-emerald' : ''}}">{{item.value}}</text>
+            <text wx:if="{{item.unit}}" class="stat-unit num">{{item.unit}}</text>
+          </view>
+          <text class="stat-note">{{item.note}}</text>
+        </view>
+      </view>
+    </view>
+
+    <!-- 有对局数据：PT走势 / 顺位分布 / 最近对局 -->
+    <block wx:if="{{hasMatches}}">
+    <!-- PT 走势 -->
+    <view class="section">
+      <view class="chart-card card">
+        <view class="chart-head">
+          <view class="chart-head-left">
+            <view class="chart-title-line">
+              <text class="chart-title num">PT 走势</text>
+              <view class="chart-pt-chip num">{{chartChip}}</view>
+            </view>
+            <text class="chart-sub num">{{chartSub}}</text>
+          </view>
+          <view class="chart-tabs">
+            <view class="chart-tab {{chartTab === 'dp' ? 'chart-tab--on' : ''}}" data-tab="dp" bindtap="switchChart">段位点</view>
+            <view class="chart-tab {{chartTab === 'pt' ? 'chart-tab--on' : ''}}" data-tab="pt" bindtap="switchChart">累计PT</view>
+            <view class="chart-tab {{chartTab === 'rating' ? 'chart-tab--on' : ''}}" data-tab="rating" bindtap="switchChart">Rating</view>
+          </view>
+        </view>
+        <view class="chart-markers num">
+          <text
+            wx:for="{{chartMarkers}}"
+            wx:key="name"
+            class="chart-marker {{item.on ? 'chart-marker--on' : ''}}"
+          >{{item.name}}</text>
+        </view>
+        <view class="chart-canvas-wrap">
+          <canvas type="2d" id="ptChart" class="chart-canvas"></canvas>
+          <view wx:if="{{chartEmpty}}" class="chart-empty">
+            <text class="chart-empty-title">暂无对局数据</text>
+            <text class="chart-empty-sub">录分结算后自动生成走势</text>
+          </view>
+        </view>
+        <view class="chart-xaxis num">
+          <text>第 1 战</text>
+          <text>第 {{chartMid}} 战</text>
+          <text class="chart-xaxis-on">第 {{player.matchCount}} 战 (当前)</text>
+        </view>
+      </view>
+    </view>
+
+    <!-- 顺位分布 -->
+    <view class="section">
+      <view class="chart-card card">
+        <view class="dist-head">
+          <view class="dist-title">
+            <view class="section-bar"></view>
+            <text class="dist-title-text num">顺位分布 · <text class="dist-title-sub">{{player.matchCount}} GAMES</text></text>
+          </view>
+          <view class="dist-badge num">避四率 {{avoidFourRate}}%</view>
+        </view>
+        <view class="dist-body">
+          <view class="donut-wrap">
+            <canvas type="2d" id="donut" class="donut-canvas"></canvas>
+            <view class="donut-center">
+              <text class="donut-center-label num">平均顺位</text>
+              <text class="donut-center-val num">{{player.avgOrder}}</text>
+            </view>
+          </view>
+          <view class="dist-legend">
+            <view wx:for="{{distribution}}" wx:key="label" class="dist-row">
+              <view class="dist-row-left">
+                <view class="dist-dot" style="background: {{item.color}};"></view>
+                <text class="dist-row-label">{{item.label}}</text>
+              </view>
+              <text class="dist-row-val num" style="color: {{item.color}};">{{item.value}}%</text>
+            </view>
+          </view>
+        </view>
+        <view class="dist-extremes">
+          <view wx:for="{{extremes}}" wx:key="label" class="extreme-cell">
+            <text class="extreme-label">{{item.label}}</text>
+            <text class="extreme-val num">{{item.value}}</text>
+          </view>
+        </view>
+      </view>
+    </view>
+
+    <!-- 最近对局 -->
+    <view class="section">
+      <view class="chart-card card">
+        <view class="match-head">
+          <view class="dist-title">
+            <view class="section-bar"></view>
+            <text class="dist-title-text num">最近对局 <text class="dist-title-sub">RECENT 20</text></text>
+          </view>
+          <text class="match-note num">段位点结算</text>
+        </view>
+        <view class="match-table">
+          <view class="match-row match-row--head num">
+            <text class="match-col match-col--time">时间</text>
+            <text class="match-col match-col--right">得点</text>
+            <text class="match-col match-col--center">顺位</text>
+            <text class="match-col match-col--right">本局PT</text>
+            <text class="match-col match-col--right">段位点</text>
+          </view>
+          <view wx:for="{{matches}}" wx:key="time" class="match-row {{index % 2 === 1 ? 'match-row--alt' : ''}}">
+            <text class="match-col match-col--time num">{{item.time}}</text>
+            <text class="match-col match-col--right num {{item.rank === 4 ? 'match-score--danger' : ''}} {{item.rank === 1 ? 'match-score--orange' : ''}}">{{item.score}}</text>
+            <view class="match-col match-col--center">
+              <view class="match-rank match-rank--{{item.rank}} num">{{item.rank}} 位</view>
+            </view>
+            <text class="match-col match-col--right num {{item.pt.indexOf('+') === 0 ? 'match-pt--pos' : 'match-pt--neg'}}">{{item.pt}}</text>
+            <text class="match-col match-col--right num {{item.rank === 1 ? 'match-dp--orange' : ''}}">{{item.dp}}</text>
+          </view>
+        </view>
+        <view class="match-foot num">
+          <text>数据范围：全部历史常规对局 · 更新 {{dataUpdatedAt}}</text>
+          <text>Rating 满 10 局后转正 · 段位点含强度补正</text>
+        </view>
+      </view>
+    </view>
+    </block>
+
+    <!-- 无对局数据：空态 -->
+    <view wx:else class="empty-matches card">
+      <view class="empty-ico icon icon-empty-state"></view>
+      <view class="empty-title">暂无对局数据</view>
+      <view class="empty-desc">完成首局录分后，这里将生成 PT 走势、顺位分布与对局明细</view>
+    </view>
+
+    <!-- 快速操作 -->
+    <view class="actions">
+      <view class="action-btn action-btn--green" data-name="牌谱同步" bindtap="tapAction">
+        <text class="action-ico icon icon-sync"></text>
+        <text>牌谱同步</text>
+      </view>
+      <view class="action-btn action-btn--orange" data-name="段位认证" bindtap="tapAction">
+        <text class="action-ico icon icon-rank"></text>
+        <text>段位认证</text>
+      </view>
+    </view>
+    </block>
+  </view>
+</view>

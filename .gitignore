@@ -1,0 +1,4 @@
+# 仓库只跟踪 wechat/ 目录下的内容
+/*
+!/wechat/
+!/.gitignore

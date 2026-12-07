@@ -1,0 +1,314 @@
+<view class="page">
+  <!-- 深色顶栏 -->
+  <view class="hud-header" style="padding-top: {{statusBarHeight}}px">
+    <view class="hud-header-inner container">
+      <view class="hud-left">
+        <image class="logo-img" src="/images/logo.png" mode="heightFix" />
+      </view>
+      <view class="hud-title">雀庄榜单</view>
+      <view class="hud-right"></view>
+    </view>
+  </view>
+
+  <!-- 主内容 -->
+  <view class="main container" style="padding-top: {{statusBarHeight + 56}}px">
+    <!-- 胶囊切换 -->
+    <view class="switch-wrap">
+      <view class="switcher">
+        <view class="switcher-btn {{mode === 'dp' ? 'switcher-btn--on' : ''}}" data-mode="dp" bindtap="switchMode">
+          <text class="switcher-ico icon {{mode === 'dp' ? 'icon-dp--light' : 'icon-dp'}}"></text>
+          <text>段位榜</text>
+        </view>
+        <view class="switcher-btn {{mode === 'rating' ? 'switcher-btn--on' : ''}}" data-mode="rating" bindtap="switchMode">
+          <text class="switcher-ico icon {{mode === 'rating' ? 'icon-rating--light' : 'icon-rating'}}"></text>
+          <text>Rating 战力榜</text>
+        </view>
+      </view>
+    </view>
+
+    <!-- 数据时间 + 手动同步 -->
+    <view class="sync-row" bindtap="manualRefresh">
+      <view class="sync-left">
+        <text class="sync-dot"></text>
+        <text class="sync-text num">{{dataUpdatedAt ? '数据更新于 ' + dataUpdatedAt : '尚未同步榜单数据'}}</text>
+      </view>
+      <text class="sync-hint">↻ 同步</text>
+    </view>
+
+    <!-- 真实榜单空态 -->
+    <view wx:if="{{empty}}" class="empty-card card">
+      <view class="empty-ico icon icon-empty-state"></view>
+      <view class="empty-title">暂无榜单数据</view>
+      <view class="empty-desc">榜单尚未同步 · 点击上方时间重试</view>
+    </view>
+
+    <block wx:else>
+    <!-- 巅峰三座 -->
+    <view class="section">
+      <view class="section-head">
+        <view class="section-head-left">
+          <text class="trophy-ico icon icon-trophy"></text>
+          <text class="section-title">巅峰三座 · 殿堂席位</text>
+        </view>
+      </view>
+
+      <!-- 领奖台 -->
+      <view class="podium" style="animation-name: {{animName}};">
+        <block wx:for="{{podium}}" wx:key="rank">
+          <view
+            class="p-card {{item.rank === 1 ? 'p-card--first' : ''}} {{item.rank === 2 ? 'p-card--left' : ''}} {{item.rank === 3 ? 'p-card--right' : ''}}"
+            data-item="{{item}}"
+            bindtap="openPlayer"
+          >
+            <!-- 第一名金冠 -->
+            <view wx:if="{{item.rank === 1}}" class="crown icon icon-crown"></view>
+
+            <view class="p-avatar">
+              <image wx:if="{{item.avatar}}" class="p-avatar-photo" src="{{item.avatar}}" mode="aspectFill" />
+              <view wx:else class="p-avatar-img" style="background: {{item.avColor}};">{{item.initial}}</view>
+              <view wx:if="{{item.rank !== 1}}" class="p-rank-num num">{{item.rank}}</view>
+              <view wx:else class="p-rank-one num">NO.1</view>
+            </view>
+
+            <text class="p-name">{{item.name}}</text>
+
+            <!-- 段位徽章 -->
+            <view wx:if="{{item.isKirin}}" class="p-badge p-badge--kirin">
+              <text class="p-badge-star icon icon-star"></text>
+              <text>麒麟位</text>
+            </view>
+            <image wx:elif="{{item.danIcon}}" class="p-dan-img" src="{{item.danIcon}}" mode="heightFix" />
+            <view wx:else class="p-badge" style="background: {{item.solid}};">{{item.dan}}</view>
+
+            <!-- 第二名认证标签 -->
+            <view wx:if="{{item.isKirin}}" class="p-tag">
+              <text class="p-tag-star icon icon-star"></text>
+              <text>魂天认证</text>
+            </view>
+
+            <!-- DP / Rating -->
+            <view class="p-nums">
+              <block wx:if="{{mode === 'rating'}}">
+                <view class="p-dp num {{item.rank === 1 ? 'p-dp--first' : ''}}">R{{item.rating}}</view>
+                <view class="p-rating num {{item.rank === 1 ? 'p-rating--first' : ''}}">{{item.dp}} DP</view>
+              </block>
+              <block wx:else>
+                <view class="p-dp num dp-value {{item.rank === 1 ? 'p-dp--first' : ''}}">
+                  {{item.dp}}<text class="p-dp-max">{{'/' + item.dpMax}}</text>
+                </view>
+                <view class="p-rating num {{item.rank === 1 ? 'p-rating--first' : ''}}">R{{item.rating}}</view>
+              </block>
+            </view>
+          </view>
+        </block>
+      </view>
+    </view>
+
+    <!-- 排位梯队 -->
+    <view class="section">
+      <view class="section-head">
+        <text class="section-title">排位梯队</text>
+      </view>
+
+      <view class="rank-list" style="animation-name: {{animName}};">
+        <block wx:for="{{list}}" wx:key="rank">
+          <view
+            class="rank-row {{item.me ? 'rank-row--me' : ''}}"
+            data-item="{{item}}"
+            bindtap="openPlayer"
+          >
+            <view class="rank-left">
+              <text class="rank-no num {{item.me ? 'rank-no--me' : ''}}">{{item.rank}}</text>
+              <image wx:if="{{item.avatar}}" class="rank-avatar-photo {{item.me ? 'rank-avatar-photo--me' : ''}}" src="{{item.avatar}}" mode="aspectFill" />
+              <view wx:else class="rank-avatar {{item.me ? 'rank-avatar--me' : ''}}" style="background: {{item.avColor}};">{{item.initial}}</view>
+              <view class="rank-meta">
+                <view class="rank-name-line">
+                  <text class="rank-name">{{item.name}}</text>
+                  <image wx:if="{{item.danIcon}}" class="rank-chip-img" src="{{item.danIcon}}" mode="heightFix" />
+                  <view wx:else class="rank-chip" style="background: {{item.chip.chipBg}}; color: {{item.chip.chipFg}};">{{item.dan}}</view>
+                  <view wx:if="{{item.me}}" class="rank-me num">本人</view>
+                </view>
+                <view wx:if="{{item.tag}}" class="rank-tag-line">
+                  <view class="v-dot v-dot--ok icon icon-check--white"></view>
+                  <text class="rank-tag">{{item.tag}}</text>
+                </view>
+              </view>
+            </view>
+            <view class="rank-right">
+              <block wx:if="{{mode === 'rating'}}">
+                <view class="rank-dp num">R{{item.rating}}</view>
+                <view class="rank-rating num">
+                  <text>{{item.dp}} DP</text>
+                  <text class="chev icon icon-chevron"></text>
+                </view>
+              </block>
+              <block wx:else>
+                <view class="rank-dp num dp-value">{{item.dp}}<text class="rank-dp-max">{{'/' + item.dpMax + ' DP'}}</text></view>
+                <view class="rank-rating num">
+                  <text>Rating {{item.rating}}</text>
+                  <text class="chev icon icon-chevron"></text>
+                </view>
+              </block>
+            </view>
+          </view>
+        </block>
+
+        <!-- 加载更多 / 到底提示 -->
+        <view wx:if="{{hasMore}}" class="load-more" bindtap="showMore">
+          <text class="load-more-text">上滑或点击加载更多（已显示 {{list.length}} / {{totalCount}}）</text>
+        </view>
+        <view wx:elif="{{totalCount}}" class="load-end">
+          <text class="load-end-text">已显示全部 {{totalCount}} 位选手</text>
+        </view>
+      </view>
+    </view>
+    </block>
+  </view>
+
+  <!-- 我的名次 HUD Dock -->
+  <view class="dock" wx:if="{{!empty}}">
+    <view class="dock-card">
+      <view class="dock-top">
+        <view class="dock-left">
+          <image wx:if="{{dock.avatar}}" class="dock-avatar-photo" src="{{dock.avatar}}" mode="aspectFill" />
+          <view wx:else class="dock-avatar" style="background: {{dock.avColor}};">{{dock.initial}}</view>
+          <view class="dock-meta">
+            <view class="dock-name-line">
+              <text class="dock-name">{{dock.name}}</text>
+              <image wx:if="{{dock.danIcon}}" class="dock-chip-img" src="{{dock.danIcon}}" mode="heightFix" />
+              <view wx:else class="dock-chip">{{dock.dan}}</view>
+              <view class="dock-me num">本人</view>
+            </view>
+            <view class="dock-sub num">
+              <text class="dock-rating">Rating {{dock.rating}}</text>
+              <text class="dock-dot">•</text>
+              <text>{{dock.matches}}</text>
+            </view>
+          </view>
+        </view>
+        <view class="dock-right">
+          <block wx:if="{{mode === 'rating'}}">
+            <view class="dock-gap num">
+              <text>战力名次</text>
+              <text class="dock-arrow">→</text>
+            </view>
+            <view class="dock-dp num">第 {{dock.rank}} 名</view>
+          </block>
+          <block wx:else>
+            <view class="dock-gap num">
+              <text>距下一段差 {{dock.gap}} DP</text>
+              <text class="dock-arrow">→</text>
+            </view>
+            <view class="dock-dp num dp-value">{{dock.dp}}<text class="dock-dp-max">{{'/' + dock.dpMax + ' DP'}}</text></view>
+          </block>
+        </view>
+      </view>
+      <view class="dock-bar" wx:if="{{mode !== 'rating'}}">
+        <view class="dock-bar-fill" style="width: {{dock.progress}}%;"></view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 玩家档案：3:4 个人卡片 -->
+  <view class="modal {{modalVisible ? 'modal--show' : ''}}" catchtouchmove="noop">
+    <view class="modal-backdrop" bindtap="closeModal"></view>
+    <view wx:if="{{modal}}" class="pcard-wrap {{card.beastClass}}">
+      <view class="pcard">
+        <!-- 四圣兽背景底图（缺失时回退 CSS 渐变） -->
+        <image class="pcard-bg" src="{{card.bg}}" mode="aspectFill" />
+        <view class="pcard-shade"></view>
+
+        <!-- 身份区：方形头像 + 名字/签名/Rating -->
+        <view class="pcard-head">
+          <view class="pcard-ava">
+            <image wx:if="{{modal.avatar}}" class="pcard-ava-img" src="{{modal.avatar}}" mode="aspectFill" />
+            <view wx:else class="pcard-ava-fallback" style="background: {{modal.avColor}};">{{modal.initial}}</view>
+            <image class="pcard-frame" src="{{card.frame}}" mode="aspectFill" />
+          </view>
+          <view class="pcard-idbox">
+            <text class="pcard-kicker num">◆ RCU PRO PROFILE</text>
+            <text class="pcard-name">{{modal.name}}</text>
+            <text class="pcard-slogan">“{{card.slogan}}”</text>
+            <view class="pcard-rating">
+              <text class="pcard-rating-label num">RATING</text>
+              <text class="pcard-rating-val num">{{modal.rating}}</text>
+            </view>
+          </view>
+        </view>
+
+        <!-- 段位字样 + 段位进度 -->
+        <view class="pcard-exp">
+          <image wx:if="{{modal.danIcon}}" class="pcard-rank-img" src="{{modal.danIcon}}" mode="heightFix" />
+          <text wx:else class="pcard-rank-text">{{modal.dan}}</text>
+          <view class="pcard-exp-right">
+            <view class="pcard-exp-line">
+              <text class="pcard-exp-label num">RANK EXP</text>
+              <text class="pcard-exp-val num">{{modal.dp}}<text class="pcard-exp-max"> / {{modal.dpMax}} PT</text></text>
+            </view>
+            <view class="pcard-exp-bar">
+              <view class="pcard-exp-fill" style="width: {{modal.progress}}%"></view>
+            </view>
+          </view>
+        </view>
+
+        <!-- 顺位环图 + 图例 + 指标列 -->
+        <view class="pcard-mid">
+          <view class="pcard-donut">
+            <canvas wx:if="{{card.hasChart}}" type="2d" id="cardDonut" class="pcard-donut-canvas"></canvas>
+            <view class="pcard-donut-center">
+              <text class="pcard-donut-val num">{{card.avgRankText}}</text>
+            </view>
+          </view>
+          <view class="pcard-legend">
+            <view wx:for="{{card.dist}}" wx:key="label" class="pcard-legend-row">
+              <view class="pcard-legend-dot" style="background: {{item.color}}"></view>
+              <text class="pcard-legend-label">{{item.label}}</text>
+              <text class="pcard-legend-val num">{{item.value}}%</text>
+            </view>
+            <view wx:if="{{!card.hasChart}}" class="pcard-legend-empty">暂无对局分布</view>
+          </view>
+          <view class="pcard-metrics">
+            <view class="pcard-metric">
+              <text class="pcard-metric-label">对局数</text>
+              <text class="pcard-metric-val num">{{card.games}}</text>
+              <text class="pcard-metric-unit">半庄</text>
+            </view>
+            <view class="pcard-metric">
+              <text class="pcard-metric-label">一位率</text>
+              <text class="pcard-metric-val num">{{modal.winrate}}</text>
+            </view>
+            <view class="pcard-metric">
+              <text class="pcard-metric-label">连对率</text>
+              <text class="pcard-metric-val num">{{card.top2rate}}</text>
+            </view>
+            <view class="pcard-metric">
+              <text class="pcard-metric-label">最大连续连对局数</text>
+              <text class="pcard-metric-val num">{{card.maxTop2}}</text>
+              <text class="pcard-metric-unit">半庄</text>
+            </view>
+            <view class="pcard-metric">
+              <text class="pcard-metric-label">最大连续避四局数</text>
+              <text class="pcard-metric-val num">{{card.maxAvoid4}}</text>
+              <text class="pcard-metric-unit">半庄</text>
+            </view>
+          </view>
+        </view>
+
+        <!-- 最近半庄顺位走势 -->
+        <view wx:if="{{card.hasChart}}" class="pcard-trend">
+          <text class="pcard-trend-title num">近 {{card.histLen}} 半庄顺位</text>
+          <view class="pcard-trend-body">
+            <view class="pcard-trend-axis num"><text>1</text><text>2</text><text>3</text><text>4</text></view>
+            <canvas type="2d" id="cardTrend" class="pcard-trend-canvas"></canvas>
+          </view>
+        </view>
+
+        <view class="pcard-foot">
+          <text class="pcard-foot-text num">◆ RCU 立直联盟</text>
+          <image class="pcard-logo" src="/images/logo.png" mode="heightFix" />
+        </view>
+      </view>
+      <view class="pcard-close" bindtap="closeModal">×</view>
+    </view>
+  </view>
+</view>
