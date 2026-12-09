@@ -1,0 +1,11 @@
+{
+  "navigationBarTitleText": "选手详细数据",
+  "enablePullDownRefresh": true,
+  "backgroundColor": "#f6f3ec",
+  "backgroundTextStyle": "dark",
+  "usingComponents": {
+    "rcu-state": "/components/rcu-state/index",
+    "player-share": "/components/player-share/index",
+    "loading-progress": "/components/loading-progress/index"
+  }
+}

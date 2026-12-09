@@ -1,0 +1,133 @@
+/* ===== 两种选手档案共用趋势卡片：保留 Git 8e1eeb2 的布局 ===== */
+/* 两页统一引用；独立类名避免通用图表与交互规则改变紧凑标签。 */
+.profile-trend-card {
+  padding: 22rpx;
+}
+.profile-trend-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 16rpx;
+  border-bottom: 1px solid #e5e2db;
+}
+.profile-trend-head-left {
+  display: flex;
+  flex-direction: column;
+}
+.profile-trend-title-line {
+  display: flex;
+  align-items: center;
+  gap: 10rpx;
+}
+.profile-trend-title {
+  font-size: 24rpx;
+  font-weight: 700;
+  color: #111827;
+}
+.profile-trend-pt-chip {
+  padding: 2rpx 10rpx;
+  border-radius: 6rpx;
+  background: #e6f4ee;
+  color: #14170f;
+  border: 1px solid #a7f1d8;
+  font-size: 18rpx;
+  font-weight: 700;
+}
+.profile-trend-sub {
+  margin-top: 4rpx;
+  font-size: 18rpx;
+  color: #6b7280;
+}
+.profile-trend-tabs {
+  display: flex;
+  align-items: center;
+  background: #f1eee7;
+  border: 1px solid rgba(190, 201, 195, 0.5);
+  border-radius: 10rpx;
+  padding: 4rpx;
+}
+.profile-trend-tab {
+  padding: 6rpx 12rpx;
+  border-radius: 8rpx;
+  font-size: 18rpx;
+  color: #6b7280;
+}
+.profile-trend-tab--on {
+  background: #ffffff;
+  color: #14170f;
+  font-weight: 700;
+}
+.profile-trend-markers {
+  display: flex;
+  padding-top: 12rpx;
+  border-bottom: 1px dashed #e5e2db;
+  padding-bottom: 10rpx;
+}
+.profile-trend-marker {
+  flex: 1;
+  text-align: center;
+  font-size: 18rpx;
+  color: #6b7280;
+  border-right: 1px solid #e5e2db;
+}
+.profile-trend-marker:last-child {
+  border-right: none;
+}
+.profile-trend-marker--on {
+  color: #14170f;
+  font-weight: 700;
+}
+.profile-trend-canvas-wrap {
+  position: relative;
+  margin-top: 12rpx;
+  width: 100%;
+  height: 352rpx;
+  background: #fcfbf9;
+  border: 1px solid #f1eee7;
+  border-radius: 10rpx;
+  overflow: hidden;
+}
+/* 真实模式下暂无对局时的占位（不画假曲线） */
+.profile-trend-empty {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8rpx;
+  background: #fcfbf9;
+}
+.profile-trend-empty-title {
+  font-size: 24rpx;
+  font-weight: 600;
+  color: #9aa29c;
+}
+.profile-trend-empty-sub {
+  font-size: 18rpx;
+  color: #c2c9c3;
+}
+.profile-trend-canvas {
+  width: 100%;
+  height: 352rpx;
+}
+.profile-trend-xaxis {
+  margin-top: 10rpx;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 4rpx;
+  font-size: 16rpx;
+  color: #6b7280;
+}
+.profile-trend-xaxis-on {
+  color: #14170f;
+  font-weight: 700;
+}
+
+/* 横屏下 rpx 字号变大而详情容器有最大宽度，整组换行，不把标签挤成竖排。 */
+@media (min-width: 600px) {
+  .profile-trend-head { flex-wrap: wrap; gap: 12rpx; }
+  .profile-trend-tabs { flex-shrink: 0; }
+  .profile-trend-tab { white-space: nowrap; }
+}

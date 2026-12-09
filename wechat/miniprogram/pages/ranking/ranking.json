@@ -1,4 +1,9 @@
 {
-  "usingComponents": {},
-  "navigationBarTitleText": "雀庄榜单"
+  "usingComponents": {
+    "rcu-state": "/components/rcu-state/index",
+    "player-share": "/components/player-share/index",
+    "loading-progress": "/components/loading-progress/index"
+  },
+  "navigationBarTitleText": "雀庄榜单",
+  "enablePullDownRefresh": true
 }

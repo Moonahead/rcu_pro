@@ -1,0 +1,51 @@
+{
+  "source_page": "https://rcu-league.com/rcu-pro/card.html",
+  "format": "JPEG",
+  "quality": 85,
+  "assets": [
+    {
+      "rank": 1,
+      "beast": "朱雀",
+      "source": "https://rcu-league.com/rcu-pro/images/card/background-main.png?v=20261114-v4",
+      "file": "background-main.jpg",
+      "width": 1080,
+      "height": 1440,
+      "source_sha256": "dd89f62427afabc872049be2e2bfd4fdd9e5e1d8ac90f4e275da88a65b557a3d",
+      "sha256": "d0b15a9488d45e2dca7558bac207428255143f65e0524f04c5cb78cd2ac8eb68",
+      "bytes": 199054
+    },
+    {
+      "rank": 2,
+      "beast": "青龙",
+      "source": "https://rcu-league.com/rcu-pro/images/card/background-qinglong.png?v=20261114-v1",
+      "file": "background-qinglong.jpg",
+      "width": 1080,
+      "height": 1440,
+      "source_sha256": "7b39ba1ecdf9deb69cd07257b45774dd44ce85dbde8bc1d8bade9f09c347331a",
+      "sha256": "f99a037e3cd1ee07aee657a03242919b94e89e8e1b0622d6bdcd6f46a8da423e",
+      "bytes": 186531
+    },
+    {
+      "rank": 3,
+      "beast": "白虎",
+      "source": "https://rcu-league.com/rcu-pro/images/card/background-byakko.png?v=20261114-v1",
+      "file": "background-baihu.jpg",
+      "width": 1080,
+      "height": 1440,
+      "source_sha256": "1429e295413bebcb99a39efcbb50c71ebc36141b8ebfcb5975cfaacd393d59f6",
+      "sha256": "46f563313e8c939a87f952c674c9d2ba0129590a4b744f779c4fc5b2b40afdb5",
+      "bytes": 140221
+    },
+    {
+      "rank": 4,
+      "beast": "玄武",
+      "source": "https://rcu-league.com/rcu-pro/images/card/background-genbu.png?v=20261114-v1",
+      "file": "background-xuanwu.jpg",
+      "width": 1080,
+      "height": 1440,
+      "source_sha256": "1f9f352e0ca85b6b80add19f36aeec49ec650f9c5effb78ce88e761846b6ecbe",
+      "sha256": "b289298b8e581c23af728405e8bcca04de07269edb589633b20fb26a32056fe6",
+      "bytes": 175108
+    }
+  ]
+}

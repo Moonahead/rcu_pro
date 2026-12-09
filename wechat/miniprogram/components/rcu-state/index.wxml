@@ -1,0 +1,11 @@
+<view class="rcu-state rcu-state--{{kind}}" aria-role="status" aria-live="polite">
+  <text class="state-eyebrow">RCU PRO / OFFICIAL DATA</text>
+  <block wx:if="{{kind === 'loading'}}">
+    <view class="state-skeleton state-skeleton--title"></view>
+    <view class="state-skeleton"></view><view class="state-skeleton state-skeleton--short"></view>
+  </block>
+  <view wx:else class="state-emblem">{{kind === 'error' ? '↻' : '雀'}}</view>
+  <text class="state-title">{{title}}</text>
+  <text class="state-description">{{description}}</text>
+  <button wx:if="{{actionText}}" class="state-action" bindtap="onAction" disabled="{{busy}}" loading="{{busy}}" hover-class="state-action--pressed">{{actionText}}</button>
+</view>

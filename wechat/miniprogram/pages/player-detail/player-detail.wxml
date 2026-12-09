@@ -1,0 +1,88 @@
+<import src="../../templates/player-archive.wxml" />
+<view class="detail-page">
+  <view class="detail-nav" style="padding-top: {{statusBarHeight}}px;">
+    <view class="detail-nav-inner" style="height: {{navHeight}}px;">
+      <view class="detail-nav-leading">
+        <button class="detail-back" bindtap="goBack" aria-label="返回排行榜">‹</button>
+        <image class="detail-nav-logo" src="/images/logo.png" mode="aspectFit" />
+      </view>
+      <view class="detail-nav-title" style="left: {{capsuleSpace}}px; right: {{capsuleSpace}}px;">选手档案</view>
+    </view>
+  </view>
+  <view class="detail-main" style="padding-top: {{statusBarHeight + navHeight + 20}}px;">
+    <loading-progress wx:if="{{loading}}" title="正在读取选手档案" steps="{{progressSteps}}" stage="{{progressStage}}" hint="正在读取这位选手的官网数据，请稍候" />
+    <rcu-state wx:elif="{{!ready}}" kind="{{notFound ? 'empty' : 'error'}}" title="{{notFound ? '暂未找到选手档案' : '档案暂时无法加载'}}"
+      description="{{error}}" action-text="{{notFound ? '返回排行榜' : '重新加载'}}" bindaction="onStateAction" />
+    <block wx:if="{{ready}}">
+      <loading-progress wx:if="{{refreshing}}" compact="{{true}}" title="正在更新选手档案" steps="{{progressSteps}}" stage="{{progressStage}}" />
+      <view wx:if="{{error}}" class="error-banner"><text>刷新失败，保留上次读取的数据。{{error}}</text><button bindtap="retry">重试</button></view>
+      <template is="archiveIdentity" data="{{archive, avatarFailed, danFailed, showOnline: false}}" />
+      <player-share player="{{player}}" card="{{posterCard}}" metrics="{{metrics}}" source-time="{{generatedAt}}" bindgenerated="onPosterGenerated" />
+
+      <view class="section">
+        <view class="section-head">
+          <view class="section-head-left"><view class="section-bar"></view><text class="section-title num">核心竞技表现</text></view>
+          <text class="section-note">官网全局统计</text>
+        </view>
+        <template is="archiveMetrics" data="{{stats: metrics}}" />
+      </view>
+
+      <view class="section">
+        <view class="profile-trend-card card trend-panel">
+          <view class="profile-trend-head">
+            <view class="profile-trend-head-left">
+              <view class="profile-trend-title-line"><text class="profile-trend-title num">{{chartTitle}}走势</text><text class="profile-trend-pt-chip num">{{chartValue}}</text></view>
+              <text class="profile-trend-sub num">{{historyCount}} 条官网历史 · 最近有效值</text>
+            </view>
+            <view class="profile-trend-tabs">
+              <view data-tab="dp" bindtap="switchChart" class="profile-trend-tab {{chartTab === 'dp' ? 'profile-trend-tab--on' : ''}}">段位点</view>
+              <view data-tab="pt" bindtap="switchChart" class="profile-trend-tab {{chartTab === 'pt' ? 'profile-trend-tab--on' : ''}}">累计PT</view>
+              <view data-tab="rating" bindtap="switchChart" class="profile-trend-tab {{chartTab === 'rating' ? 'profile-trend-tab--on' : ''}}">Rating</view>
+            </view>
+          </view>
+          <view class="profile-trend-canvas-wrap">
+            <canvas wx:if="{{!chartEmpty}}" type="2d" id="detailTrend" class="profile-trend-canvas detail-trend" aria-label="{{chartTitle}}历史折线图"></canvas>
+            <view wx:else class="profile-trend-empty inline-empty"><text class="profile-trend-empty-title">暂无走势数据</text><text class="profile-trend-empty-sub">官网暂未提供该项历史记录</text></view>
+          </view>
+          <view wx:if="{{!chartEmpty}}" class="profile-trend-xaxis num"><text>{{startTime}}</text><text>{{chartCount}} 半庄</text><text class="profile-trend-xaxis-on">{{endTime}}</text></view>
+          <text class="panel-footnote">{{chartNote}}</text>
+        </view>
+      </view>
+
+      <view class="section">
+        <view class="chart-card card">
+          <view class="dist-head">
+            <view class="dist-title"><view class="section-bar"></view><text class="dist-title-text num">顺位分布 <text class="dist-title-sub">{{distributionTotal}} GAMES</text></text></view>
+            <text class="section-note">官网已有历史</text>
+          </view>
+          <view wx:if="{{distributionTotal}}" class="dist-body">
+            <view class="donut-wrap"><canvas type="2d" id="detailDistribution" class="donut-canvas" aria-label="包含并列顺位的历史分布"></canvas><view class="donut-center"><text class="donut-center-label">平均顺位</text><text class="donut-center-val num">{{averageRank}}</text></view></view>
+            <view class="dist-legend"><view wx:for="{{distribution}}" wx:key="label" class="dist-row"><view class="dist-row-left"><view class="dist-dot" style="background: {{item.color}};"></view><text class="dist-row-label">{{item.label}}</text></view><text class="dist-count num">{{item.count}}局</text><text class="dist-row-val num" style="color: {{item.color}};">{{item.rate}}</text></view></view>
+          </view>
+          <view wx:else class="inline-empty">暂无可展示的顺位记录</view>
+          <text class="panel-footnote">{{historyNote}}。并列顺位单独列示，不合并到整位。</text>
+          <view class="dist-extremes detail-records"><view wx:for="{{records}}" wx:key="label" class="extreme-cell"><text class="extreme-label">{{item.label}}</text><text class="extreme-val num">{{item.value}}</text></view></view>
+        </view>
+      </view>
+
+      <view class="section">
+        <view class="chart-card card matches-panel">
+          <view class="match-head"><view class="dist-title"><view class="section-bar"></view><text class="dist-title-text num">最近对局 <text class="dist-title-sub">RECENT {{matches.length}}</text></text></view><text class="match-note">官网对局记录</text></view>
+          <view wx:if="{{matches.length}}" class="match-table">
+            <view class="match-row match-row--head num"><text class="match-col match-col--time">时间 / 段位</text><text class="match-col match-col--center">顺位</text><text class="match-col match-col--right">本局PT</text><text class="match-col match-col--right">段位点</text><text class="match-col match-col--right">Rating</text></view>
+            <view wx:for="{{matches}}" wx:key="key" class="match-row detail-match {{index % 2 === 1 ? 'match-row--alt' : ''}}">
+              <view class="match-col match-col--time"><text class="match-time num">{{item.time}}</text><text class="match-level">{{item.level}}</text></view>
+              <view class="match-col match-col--center"><view class="match-rank {{item.tied ? 'match-rank--tied' : 'match-rank--' + item.rank}} num">{{item.rank}}位<text wx:if="{{item.tied}}" class="match-tied">并列</text></view></view>
+              <text class="match-col match-col--right num {{item.positive ? 'match-pt--pos' : ''}} {{item.negative ? 'match-pt--neg' : ''}}">{{item.pt}}</text>
+              <text class="match-col match-col--right num">{{item.dp}}</text>
+              <text class="match-col match-col--right num">{{item.rating}}</text>
+            </view>
+          </view>
+          <view wx:else class="inline-empty">官网尚无历史对局记录</view>
+          <view class="match-foot"><text>最新对局在前 · 段位点 / Rating 为局后值</text><text>官网未提供得点的记录不额外补算。</text></view>
+        </view>
+      </view>
+      <view class="source-panel"><text class="source-brand num">◆ RCU PRO · OFFICIAL DATA</text><text>官网生成：{{generatedAt}}</text><text>本次读取：{{fetchedAt}}（东八区）</text><text>最近对局：{{player.lastGame}}</text><text>仅同步展示官网数据，未提供的字段显示「—」。</text></view>
+    </block>
+  </view>
+</view>

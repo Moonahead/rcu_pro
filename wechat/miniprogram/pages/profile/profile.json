@@ -1,4 +1,6 @@
 {
-  "usingComponents": {},
+  "usingComponents": {
+    "loading-progress": "/components/loading-progress/index"
+  },
   "navigationBarTitleText": "个人档案"
 }

@@ -1,5 +1,7 @@
 // 排行榜个人卡片素材入口
-// 背景按最近一场半庄顺位选择四圣兽（1 朱雀 / 2 青龙 / 3 白虎 / 4 玄武）
+// 背景同步自官网，来源及校验值见 images/card/backgrounds.source.json
+// 按最近一场有效整数顺位选择四圣兽（1 朱雀 / 2 青龙 / 3 白虎 / 4 玄武）
+// 并列顺位向前查找；没有有效顺位时默认朱雀。
 // 素材文件缺失时会自然回退到卡片自身的 CSS 渐变
 const BACKGROUNDS = {
   1: '/images/card/background-main.jpg',

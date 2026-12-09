@@ -1,0 +1,67 @@
+<!-- 纯展示模板：不读取登录态、不请求数据，两页分别传入自己的选手。 -->
+<template name="archiveIdentity">
+  <view class="pcard card">
+    <text class="pcard-watermark num">{{archive.id}}</text>
+    <view class="pcard-top">
+      <view class="pcard-avatar-wrap">
+        <image wx:if="{{archive.avatar && !avatarFailed}}" class="pcard-avatar-img hud-corner" src="{{archive.avatar}}" mode="aspectFill" binderror="onAvatarError" />
+        <view wx:else class="pcard-avatar hud-corner" style="background: {{archive.avColor}};">{{archive.initial}}</view>
+        <view class="pcard-pro num">PRO</view>
+      </view>
+      <view class="pcard-meta">
+        <view class="pcard-cardline">
+          <text class="pcard-cardlabel num">◆ RCU PRO PROFILE</text>
+          <text class="pcard-cardid num">{{archive.id}}</text>
+        </view>
+        <view class="pcard-name-line">
+          <text class="pcard-name player-name">{{archive.name}}</text>
+          <view wx:if="{{showOnline}}" class="pcard-online"></view>
+        </view>
+        <text class="pcard-bio">“{{archive.bio}}”</text>
+      </view>
+    </view>
+
+    <!-- Rating：右侧大号金色数字 -->
+    <view class="pcard-rating">
+      <view class="pcard-rating-left">
+        <view class="pcard-matches num">{{archive.matchCount}} 半庄</view>
+        <text class="pcard-peak num">{{archive.peakLabel || '峰值 R'}} {{archive.peakRating}}</text>
+      </view>
+      <view class="pcard-rating-right">
+        <text class="pcard-rating-label">RATING{{archive.provisional ? ' · 暂定' : ''}}</text>
+        <text class="pcard-rating-val num">{{archive.rating}}</text>
+      </view>
+    </view>
+
+    <!-- 段位 + RANK EXP + 进度条 -->
+    <view class="pcard-prog">
+      <view class="pcard-prog-head">
+        <image wx:if="{{archive.danIcon && !danFailed}}" class="pcard-dan-img" src="{{archive.danIcon}}" mode="aspectFit" binderror="onDanError" />
+        <text wx:else class="pcard-dan-text">{{archive.dan}}</text>
+        <view class="pcard-exp">
+          <text class="pcard-exp-label num">RANK EXP</text>
+          <view class="pcard-exp-val num">
+            {{archive.danPoint}}<text class="pcard-exp-max"> / {{archive.danPointMax}} PT</text>
+          </view>
+        </view>
+      </view>
+      <view class="pcard-prog-bar">
+        <view class="pcard-prog-fill" style="width: {{archive.progress}}%;"></view>
+      </view>
+      <text class="pcard-prog-gap num">{{archive.progressNote || ('距离下一段还差 ' + archive.gap + ' PT')}}</text>
+    </view>
+  </view>
+</template>
+
+<template name="archiveMetrics">
+  <view class="stats-grid">
+    <view wx:for="{{stats}}" wx:key="label" class="stat-cell card">
+      <text class="stat-label num">{{item.label}}</text>
+      <view class="stat-value">
+        <text class="stat-num num {{item.tone === 'green' ? 'stat-green' : ''}} {{item.tone === 'orange' ? 'stat-orange' : ''}} {{item.tone === 'blue' ? 'stat-blue' : ''}} {{item.tone === 'emerald' ? 'stat-emerald' : ''}}">{{item.value}}</text>
+        <text wx:if="{{item.unit}}" class="stat-unit num">{{item.unit}}</text>
+      </view>
+      <text class="stat-note">{{item.note}}</text>
+    </view>
+  </view>
+</template>

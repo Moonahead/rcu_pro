@@ -1,0 +1,12 @@
+/* 页面共用交互约定；不覆盖原有品牌、卡片、图表视觉。 */
+button { box-sizing: border-box; }
+button[disabled] { opacity: .55; }
+button:active { filter: brightness(.95); }
+.search-clear, .sync-button, .refresh-btn, .chart-tab, .range-tab { min-height: 44px; }
+.switcher-btn, .chart-tab, .range-tab { white-space: nowrap; }
+@media (prefers-reduced-motion: reduce) { button { transition: none; } }
+
+/* 提高到页面局部规则之上，确保窄屏不会把触控区域缩成 30 多像素。 */
+.page.ranking-page .switcher-btn, .page.ranking-page .sync-button,
+.page.ranking-page .search-clear, .detail-page button.refresh-btn { min-height: 44px; }
+.page.ranking-page .search-clear { min-width: 44px; }

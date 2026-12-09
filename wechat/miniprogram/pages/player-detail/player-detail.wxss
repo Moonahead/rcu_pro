@@ -1,0 +1,53 @@
+@import "../../styles/interactions.wxss";
+@import "../../styles/player-archive.wxss";
+@import "../../styles/profile-trend.wxss";
+
+page { background: #f6f3ec; }
+.detail-page { color: #1c1c18; min-height: 100vh; background: #f6f3ec; }
+.detail-nav { position: fixed; top: 0; left: 0; right: 0; z-index: 100; background: #fcf9f2; }
+.detail-nav-inner { position: relative; box-sizing: border-box; background: #121921; color: #fff; border-bottom: 1px solid #1f2a33; box-shadow: 0 2px 8px rgba(0,0,0,0.3); }
+.detail-nav-leading { position: absolute; top: 0; bottom: 0; left: 0; display: flex; align-items: center; gap: 0; }
+.detail-page .detail-back { width: 44px; min-height: 44px; height: 100%; padding: 0; margin: 0; display: flex; align-items: center; justify-content: center; font-size: 36px; line-height: 1; font-weight: 300; flex-shrink: 0; color: #fff; }
+.detail-nav-logo { width: 96rpx; max-width: 48px; height: 38rpx; flex-shrink: 0; }
+/* 两侧预留相同胶囊安全区，标题始终相对于屏幕居中。 */
+.detail-nav-title { position: absolute; top: 0; bottom: 0; display: flex; align-items: center; justify-content: center; font-size: 29rpx; font-weight: 600; white-space: nowrap; }
+.detail-main { box-sizing: border-box; width: 100%; max-width: 430px; margin: 0 auto; display: flex; flex-direction: column; gap: 26rpx; padding: 0 28rpx calc(48rpx + env(safe-area-inset-bottom)); }
+.panel-footnote { display: block; font-size: 18rpx; color: #6f7974; line-height: 1.7; margin-top: 14rpx; }
+.dist-count { font-size: 18rpx; color: #9ca3af; margin: 0 8rpx; }
+.detail-records { flex-wrap: wrap; }
+.detail-records .extreme-cell { flex: 0 0 calc((100% - 24rpx) / 3); min-width: 0; box-sizing: border-box; }
+.detail-records .extreme-val { overflow-wrap: break-word; }
+.detail-page .dist-row { gap: 8rpx; }
+.detail-page .dist-body { gap: 20rpx; }
+.detail-page .dist-row-val { min-width: 72rpx; text-align: right; }
+/* 表格保留官网的局后 Rating，不添加缺失的得点或进行结算。 */
+.detail-page .match-col { min-width: 0; overflow-wrap: break-word; font-size: 19rpx; }
+.detail-page .match-col--time { flex: 2.4; padding-right: 8rpx; }
+.detail-page .match-col--center { flex: 1.25; }
+.match-time { display: block; font-size: 17rpx; }
+.match-level { display: block; font-size: 16rpx; color: #9ca3af; margin-top: 4rpx; }
+.detail-page .match-rank { padding: 2rpx 5rpx; font-size: 17rpx; white-space: nowrap; }
+.match-rank--tied { background: #f5f0fa; border: 1px solid #ddd0ec; color: #7e659a; }
+.match-tied { display: block; font-size: 14rpx; text-align: center; }
+.detail-page .match-foot { line-height: 1.7; }
+.source-panel { display: flex; flex-direction: column; gap: 8rpx; margin-top: 34rpx; color: #929b8b; font-size: 20rpx; line-height: 1.6; }
+.source-brand { color: #6f816a; font-size: 19rpx; letter-spacing: 2rpx; margin-bottom: 4rpx; }
+.state-panel { margin-top: 32rpx; display: flex; flex-direction: column; gap: 24rpx; padding: 38rpx 30rpx; border: 1rpx solid #e0e4d9; border-radius: 22rpx; background: #fffdf7; }
+.state-kicker { font-size: 20rpx; color: #a19470; letter-spacing: 3rpx; }
+.state-title { font-size: 34rpx; font-weight: 600; }
+.state-note { font-size: 25rpx; color: #8b9485; line-height: 1.7; }
+.detail-page .primary-btn { display: flex; align-items: center; justify-content: center; min-height: 84rpx; background: #1e5543; color: #fffdf4; border-radius: 12rpx; font-size: 27rpx; }
+.inline-empty { padding: 64rpx 16rpx; text-align: center; color: #98a08f; font-size: 24rpx; }
+.error-banner { display: flex; align-items: center; gap: 18rpx; background: #f4e7ce; color: #8c6c37; font-size: 23rpx; line-height: 1.6; padding: 18rpx 22rpx; border-radius: 14rpx; margin-bottom: 20rpx; }
+.error-banner > text { flex: 1; }
+.detail-page .error-banner button { min-height: 80rpx; flex-shrink: 0; padding: 0 12rpx; font-weight: 600; }
+.skeleton { height: 26rpx; width: 100%; background: #edf0e6; border-radius: 8rpx; }
+.skeleton-title { width: 60%; height: 52rpx; margin-top: 16rpx; }
+.skeleton-short { width: 74%; }
+
+@media (max-width: 350px) {
+  .detail-main { padding-left: 22rpx; padding-right: 22rpx; }
+  .detail-page .dist-body { gap: 14rpx; }
+  .detail-page .dist-row-label { font-size: 20rpx; }
+  .detail-page .dist-count { margin: 0; font-size: 16rpx; }
+}

@@ -1,0 +1,24 @@
+:host { display: block; width: 100%; }
+.loading-progress { box-sizing: border-box; width: 100%; padding: 34rpx 28rpx; margin-bottom: 24rpx; border: 1rpx solid #e0e4d9; border-radius: 22rpx; background: #fffdf7; }
+.progress-eyebrow { display: block; margin-bottom: 24rpx; color: #a19470; font-size: 18rpx; letter-spacing: 3rpx; }
+.progress-heading { display: flex; align-items: center; justify-content: space-between; gap: 16rpx; }
+.progress-title { min-width: 0; color: #243d31; font-size: 29rpx; font-weight: 600; line-height: 1.5; overflow-wrap: break-word; }
+.progress-count { flex-shrink: 0; color: #7d866f; font-size: 21rpx; font-variant-numeric: tabular-nums; }
+.progress-track { position: relative; height: 12rpx; margin: 26rpx 0; overflow: hidden; border-radius: 999rpx; background: #e9ede3; }
+.progress-fill { height: 100%; background: #275840; transition: width .25s ease; }
+.progress-current { position: absolute; top: 0; height: 100%; overflow: hidden; background: #b7c7ab; }
+.progress-shimmer { width: 100%; height: 100%; background: linear-gradient(90deg, transparent, #688f64, transparent); animation: progressFlow 1.5s ease-in-out infinite; }
+.progress-steps { display: flex; gap: 12rpx; align-items: flex-start; }
+.progress-step { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 12rpx; color: #969d90; font-size: 21rpx; line-height: 1.6; }
+.progress-dot { display: flex; align-items: center; justify-content: center; width: 32rpx; height: 32rpx; border: 1rpx solid #dfe4d6; border-radius: 50%; font-size: 20rpx; }
+.progress-label { overflow-wrap: break-word; }
+.progress-step--active { color: #1e5543; font-weight: 600; }
+.progress-step--active .progress-dot { background: #1e5543; color: #fffdf7; border-color: #1e5543; }
+.progress-step--done { color: #577852; }
+.progress-step--done .progress-dot { background: #e9efdf; border-color: #d4dfc7; }
+.progress-hint { display: block; margin-top: 22rpx; color: #7b857d; font-size: 23rpx; line-height: 1.7; }
+.loading-progress--compact { padding: 20rpx 24rpx; border-radius: 16rpx; }
+.loading-progress--compact .progress-title { font-size: 24rpx; }
+.loading-progress--compact .progress-track { margin: 16rpx 0 0; height: 8rpx; }
+@keyframes progressFlow { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
+@media (prefers-reduced-motion: reduce) { .progress-shimmer { animation: none; } .progress-fill { transition: none; } }

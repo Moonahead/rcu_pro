@@ -3,7 +3,8 @@
     "pages/ranking/ranking",
     "pages/record/record",
     "pages/me/me",
-    "pages/profile/profile"
+    "pages/profile/profile",
+    "pages/player-detail/player-detail"
   ],
   "window": {
     "backgroundColor": "#fcf9f2",

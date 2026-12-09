@@ -205,9 +205,14 @@ Page({
     statusBarHeight: 0,
     // ready=false 时既不显示登录卡也不显示内容，等登录态/模拟数据就绪后再渲染
     ready: false,
+    progressActive: true, progressStage: 0,
+    progressSteps: ['读取登录状态', '读取个人战绩', '整理档案'],
+    profileLoadError: '',
     loggedIn: false,
     hasMatches: false,
     player: {},
+    avatarFailed: false,
+    danFailed: false,
     stats: [],
     matches: [],
     distribution: [],
@@ -223,6 +228,10 @@ Page({
     chartEmpty: true,
   },
 
+  // 共用档案模板的图片降级只影响显示，不修改远端选手资料。
+  onAvatarError() { this.setData({ avatarFailed: true }) },
+  onDanError() { this.setData({ danFailed: true }) },
+
   onLoad() {
     const app = getApp()
     const cached = app.globalData.player
@@ -234,53 +243,62 @@ Page({
     if (cached && !app.getSimulateMode()) this.applyPlayer(cached)
   },
 
-  onShow() {
+  async onShow() {
+    this._destroyed = false
+    const requestId = (this._profileRequestId || 0) + 1
+    this._profileRequestId = requestId
     const app = getApp()
-    if (app.getSimulateMode()) {
-      this.applyMock()
-    } else if (app.globalData.player) {
-      this.applyPlayer(app.globalData.player)
-      this.loadRealHistory()
-    } else if (app._loginPromise) {
-      // 等待启动时的静默登录完成（期间不渲染登录卡，避免闪一帧）
-      app._loginPromise.then(() => {
-        if (app.globalData.player && !app.getSimulateMode()) {
-          this.applyPlayer(app.globalData.player)
-          this.loadRealHistory()
+    this.setData({ progressActive: true, progressStage: 0, profileLoadError: '',
+      progressSteps: app.getSimulateMode() ? ['读取档案快照', '整理档案'] : ['读取登录状态', '读取个人战绩', '整理档案'] })
+    try {
+      if (app.getSimulateMode()) {
+        await this.applyMock(requestId)
+      } else {
+        if (!app.globalData.player && app._loginPromise) await app._loginPromise
+        if (!this.isCurrentProfileRequest(requestId)) return
+        if (app.getSimulateMode()) {
+          this.setData({ progressSteps: ['读取档案快照', '整理档案'] })
+          await this.applyMock(requestId)
+        } else if (app.globalData.player) {
+          if (this._usingDemoProfile || !this.data.ready || this.data.player.id !== '#' + app.globalData.player.uid) this.applyPlayer(app.globalData.player)
+          this.setData({ progressStage: 1 })
+          await this.loadRealHistory(requestId)
         } else {
           this.setData({ loggedIn: false, ready: true })
         }
-      })
-    } else {
-      this.setData({ loggedIn: false, ready: true })
+      }
+    } catch (error) {
+      if (!this.isCurrentProfileRequest(requestId)) return
+      const raw = (error && (error.errMsg || error.message)) || ''
+      this.setData({ ready: true, profileLoadError: /FUNCTION_NOT_FOUND|找不到云函数|-501000/.test(raw)
+        ? '请先部署 profileStats 云函数，再读取个人战绩。' : '档案读取失败，已保留现有资料，请重试。' })
+    } finally {
+      if (this.isCurrentProfileRequest(requestId)) this.setData({ progressActive: false })
     }
   },
 
-  // 真实模式：用 matches 聚合出趋势曲线 / 顺位分布 / 最近对局
-  loadRealHistory() {
-    if (this._loadingHistory) return
-    this._loadingHistory = true
-    wx.cloud
-      .callFunction({ name: 'profileStats' })
-      .then(({ result }) => {
-        const hist = result && result.profile && result.profile.history
-        if (result && result.ok && Array.isArray(hist) && hist.length) {
-          this.buildFromLeagueData(result)
-        }
-      })
-      .catch((e) => {
-        const raw = (e && (e.errMsg || e.message)) || ''
-        console.error('[profileStats] 调用失败', e)
-        if (/FUNCTION_NOT_FOUND|找不到云函数|-501000/.test(raw)) {
-          wx.showToast({ title: '请先部署 profileStats 云函数', icon: 'none' })
-        }
-      })
-      .finally(() => {
-        this._loadingHistory = false
-      })
+  isCurrentProfileRequest(requestId) {
+    return !this._destroyed && requestId === this._profileRequestId
+  },
+
+  onUnload() {
+    this._destroyed = true
+    this._profileRequestId = (this._profileRequestId || 0) + 1
+    clearTimeout(this._archiveDrawTimer)
+  },
+
+  // 真实模式只读取当前登录用户的已有战绩；失败时保留资料并结束进度。
+  async loadRealHistory(requestId) {
+    const { result } = await wx.cloud.callFunction({ name: 'profileStats' })
+    if (!this.isCurrentProfileRequest(requestId)) return
+    if (!result || !result.ok) throw new Error((result && result.msg) || '个人战绩暂时无法读取')
+    this.setData({ progressStage: 2 })
+    const hist = result.profile && result.profile.history
+    if (Array.isArray(hist) && hist.length) this.buildFromLeagueData(result)
   },
 
   applyPlayer(player) {
+    this._usingDemoProfile = false
     this._raw = null
     this._series = null
     this._staticMock = false
@@ -288,7 +306,7 @@ Page({
       ready: true,
       loggedIn: true,
       hasMatches: (player.matches || 0) > 0,
-      player: formatPlayer(player),
+      player: formatPlayer(player), avatarFailed: false, danFailed: false,
       stats: buildStats(player),
       matches: [],
       distribution: [],
@@ -325,7 +343,7 @@ Page({
       chartMid: markers.mid,
       avoidFourRate: dist[3] ? (100 - dist[3].value).toFixed(1) : '—',
       dataUpdatedAt: data.generated_at || '',
-      player: mapLeagueProfile(p),
+      player: mapLeagueProfile(p), avatarFailed: false, danFailed: false,
       stats: buildLeagueStats(p),
       matches: buildLeagueMatches(data.recent, hist),
       distribution: dist,
@@ -335,7 +353,9 @@ Page({
         { label: '当前连对', value: (p.streak_top2 || 0) + ' 局' },
       ],
     })
-    setTimeout(() => {
+    clearTimeout(this._archiveDrawTimer)
+    this._archiveDrawTimer = setTimeout(() => {
+      if (this._destroyed) return
       this.drawPtChart()
       this.drawDonut()
     }, 100)
@@ -343,16 +363,18 @@ Page({
   },
 
   // 模拟模式：优先云端同步文档，缺失时用本地站点快照
-  applyMock() {
-    wx.cloud
-      .database()
-      .collection('league_ranking')
-      .doc('profile_' + DEMO_UID)
-      .get()
-      .then(({ data }) => {
-        if (!this.buildFromLeagueData(data)) this.buildFromSnapshot()
-      })
-      .catch(() => this.buildFromSnapshot())
+  async applyMock(requestId) {
+    let data
+    try {
+      const response = await wx.cloud.database().collection('league_ranking').doc('profile_' + DEMO_UID).get()
+      data = response.data
+    } catch (_) {
+      // 模拟模式已有的本地快照兜底；不用于公开选手档案。
+    }
+    if (!this.isCurrentProfileRequest(requestId)) return
+    this._usingDemoProfile = true
+    this.setData({ progressStage: 1 })
+    if (!this.buildFromLeagueData(data)) this.buildFromSnapshot()
   },
 
   buildFromSnapshot() {
@@ -388,7 +410,9 @@ Page({
       distribution: mock.distribution,
       extremes: mock.extremes,
     })
-    setTimeout(() => {
+    clearTimeout(this._archiveDrawTimer)
+    this._archiveDrawTimer = setTimeout(() => {
+      if (this._destroyed) return
       this.drawPtChart()
       this.drawDonut()
     }, 100)

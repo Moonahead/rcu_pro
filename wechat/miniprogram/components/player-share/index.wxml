@@ -1,0 +1,6 @@
+<view wx:if="{{inline}}" class="share-actions">
+  <button class="share-action share-action--primary" bindtap="open" hover-class="share-action--pressed">分享卡片图片</button>
+  <button class="share-action" open-type="share" data-uid="{{player.uid}}" data-name="{{player.name}}">分享档案链接 ↗</button>
+</view>
+<!-- 固定独立绘图尺寸，不能放进缩放中的卡片 stage，也不使用 display:none。 -->
+<canvas type="2d" id="posterCanvas" class="poster-canvas" aria-hidden="true"></canvas>

@@ -1,8 +1,9 @@
-# 生成排行榜个人卡片素材（程序化占位版，后续可替换为 AI 成图）
+# 生成排行榜头像框；四圣兽背景已同步自官网，默认不覆盖。
 # 用法：python3 scripts/gen_card_assets.py
 # 输出：
-#   miniprogram/images/card/background-{main|qinglong|baihu|xuanwu}.jpg
+#   添加 --placeholder-backgrounds 时才重绘旧版背景占位图
 #   miniprogram/images/card/frames/frame-{default|1..9}.png
+import argparse
 import math
 import os
 import random
@@ -345,10 +346,14 @@ def make_square_frame(name, base_c, light_c, dark_c):
 
 
 def main():
+    parser = argparse.ArgumentParser(description='生成头像框，默认保留官网四圣兽背景')
+    parser.add_argument('--placeholder-backgrounds', action='store_true', help='用程序化占位图覆盖官网背景')
+    args = parser.parse_args()
     os.makedirs(FRAME_DIR, exist_ok=True)
     made = []
-    for i, (name, top, bottom, color, motif) in enumerate(BEASTS):
-        made.append(make_background(name, top, bottom, color, motif, 20261130 + i))
+    if args.placeholder_backgrounds:
+        for i, (name, top, bottom, color, motif) in enumerate(BEASTS):
+            made.append(make_background(name, top, bottom, color, motif, 20261130 + i))
     for spec in FRAMES:
         made.append(make_frame(*spec))
     made.append(make_square_frame('frame-square-default', (128, 98, 56), (226, 196, 132), (74, 54, 28)))

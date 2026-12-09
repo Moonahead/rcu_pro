@@ -1,0 +1,7 @@
+{
+  "name": "siteProfile",
+  "version": "1.0.0",
+  "description": "按 UID 读取官网公开选手档案，只同步展示，不进行结算",
+  "main": "index.js",
+  "dependencies": { "wx-server-sdk": "~2.6.3" }
+}

@@ -33,11 +33,13 @@
         <text wx:elif="{{syncing}}" class="sync-detail">正在同步网页数据…</text>
         <text wx:else class="sync-detail">{{mode === 'rating' ? '满 ' + ratingMinGames + ' 局 · 按 Rating 排序' : '满 ' + dpMinGames + ' 半庄 · 沿用网页段位顺序'}}</text>
       </view>
-      <button class="sync-button {{syncing ? 'sync-button--busy' : ''}}" bindtap="manualRefresh" disabled="{{syncing}}" aria-label="同步网页榜单">
+      <button class="sync-button {{syncing ? 'sync-button--busy' : ''}}" bindtap="manualRefresh" disabled="{{syncing || progressActive}}" aria-label="同步网页榜单">
         <text class="refresh-icon {{syncing ? 'refresh-icon--busy' : ''}}">↻</text>
         <text>{{syncing ? '同步中' : syncStatus === 'error' ? '重试' : '同步'}}</text>
       </button>
     </view>
+
+    <loading-progress wx:if="{{progressActive && !loading}}" compact="{{true}}" title="正在更新荣誉榜" steps="{{progressSteps}}" stage="{{progressStage}}" />
 
     <view class="search-box">
       <view class="search-icon"></view>
@@ -46,19 +48,12 @@
       <text wx:elif="{{totalCount}}" class="search-count num">{{totalCount}} 位</text>
     </view>
 
-    <!-- 首次读取不显示演示排名 -->
-    <view wx:if="{{loading}}" class="loading-state">
-      <view class="loading-caption"><text class="loading-dot"></text><text>正在读取荣誉榜</text></view>
-      <view class="skeleton-podium"><view></view><view></view><view></view></view>
-      <view wx:for="{{[1, 2, 3]}}" wx:key="*this" class="skeleton-row"><view class="skeleton-avatar"></view><view class="skeleton-lines"><view></view><view></view></view></view>
-    </view>
-
-    <view wx:elif="{{empty}}" class="empty-state">
-      <view class="empty-emblem">榜</view>
-      <view class="empty-title">{{hasSnapshot ? '暂无符合参榜条件的选手' : '荣誉榜，静候开场'}}</view>
-      <view class="empty-desc">{{syncing ? '正在同步网页榜单，请稍候' : hasSnapshot ? (mode === 'rating' ? 'Rating 榜需满 ' + ratingMinGames + ' 局，可切换榜单或稍后同步。' : '段位榜需满 ' + dpMinGames + ' 半庄，可切换榜单或稍后同步。') : '暂未读取到网页数据，点击同步重试。'}}</view>
-      <button class="empty-action" bindtap="manualRefresh" disabled="{{syncing}}">{{syncing ? '同步中…' : '同步网页榜单'}}</button>
-    </view>
+    <!-- 首次读取不显示演示排名；与详情页共用加载 / 空态 / 重试。 -->
+    <loading-progress wx:if="{{loading}}" title="正在读取荣誉榜" steps="{{progressSteps}}" stage="{{progressStage}}" hint="仅同步官网数据，请稍候" />
+    <rcu-state wx:elif="{{empty}}" kind="{{syncStatus === 'error' ? 'error' : 'empty'}}"
+      title="{{hasSnapshot ? '暂无符合参榜条件的选手' : '荣誉榜，静候开场'}}"
+      description="{{syncing ? '正在同步网页榜单，请稍候' : hasSnapshot ? (mode === 'rating' ? 'Rating 榜需满 ' + ratingMinGames + ' 局，可切换榜单或稍后同步。' : '段位榜需满 ' + dpMinGames + ' 半庄，可切换榜单或稍后同步。') : '暂未读取到网页数据，点击同步重试。'}}"
+      action-text="{{syncing ? '同步中…' : '同步网页榜单'}}" busy="{{syncing}}" bindaction="manualRefresh" />
 
     <block wx:else>
       <view wx:if="{{!searching}}" class="honor-section">
@@ -92,7 +87,8 @@
           <text class="section-note num">{{searching ? resultCount + ' 位匹配' : '共 ' + totalCount + ' 位选手'}}</text>
         </view>
         <view wx:if="{{searching}}" class="search-notice">保留{{mode === 'rating' ? ' Rating ' : '段位'}}榜原始名次</view>
-        <view wx:if="{{list.length}}" class="rank-board" style="animation-name: {{animName}};">
+        <view wx:if="{{list.length}}" class="rank-board {{paperAnimName === 'paperUnfoldB' ? 'rank-board--paper-b' : ''}}" style="animation-name: {{paperAnimName}};">
+          <view class="rank-masthead"><text class="rank-edition">立直联盟 · 群英录</text><text class="rank-edition-note">{{mode === 'rating' ? '实力排行' : '段位排行'}} / RCU PRO</text></view>
           <view class="rank-table-head"><text>名次 / 选手</text><text>{{mode === 'rating' ? 'RATING' : '段位点 DP'}}</text></view>
           <view wx:for="{{list}}" wx:key="uid" class="rank-row" data-item="{{item}}" bindtap="openPlayer" hover-class="rank-row--pressed" role="button" aria-label="第 {{item.rank}} 名 {{item.name}}，查看档案">
             <text class="rank-no num">{{item.rankText}}</text>
@@ -114,7 +110,7 @@
           </view>
           <button wx:if="{{hasMore}}" class="load-more" bindtap="showMore">继续查看 <text class="num">{{list.length}} / {{resultCount}}</text><text>↓</text></button>
         </view>
-        <view wx:elif="{{searching}}" class="search-empty"><text class="search-empty-title">未找到这位雀友</text><text>试试其他昵称或玩家 ID</text><button bindtap="clearSearch" class="search-reset">返回完整榜单</button></view>
+        <rcu-state wx:elif="{{searching}}" kind="empty" title="未找到这位雀友" description="试试其他昵称或玩家 ID，不会切换到其他人的档案。" action-text="返回完整榜单" bindaction="clearSearch" />
         <view wx:else class="list-empty">其余席位，静候更多雀友。</view>
         <view wx:if="{{!hasMore && list.length}}" class="list-end"><view></view><text>以上为{{searching ? '全部匹配选手' : '全部榜单'}}</text><view></view></view>
       </view>
@@ -123,105 +119,112 @@
   </view>
 
   <!-- 玩家档案：3:4 个人卡片 -->
-  <view class="modal {{modalVisible ? 'modal--show' : ''}}" catchtouchmove="noop">
+  <view class="modal {{modalVisible ? 'modal--show' : ''}}" style="padding-top: {{cardSafeTop}}px; padding-bottom: {{cardSafeBottom}}px;" catchtouchmove="noop">
     <view class="modal-backdrop" bindtap="closeModal"></view>
-    <view wx:if="{{modal}}" class="pcard-wrap {{card.beastClass}}">
-      <view class="pcard">
-        <!-- 四圣兽背景底图（缺失时回退 CSS 渐变） -->
-        <image class="pcard-bg" src="{{card.bg}}" mode="aspectFill" />
-        <view class="pcard-shade"></view>
+    <view wx:if="{{modal}}" class="pcard-dialog" style="width: {{cardDialogWidth}}px; height: {{cardDialogHeight}}px;">
+      <view class="pcard-stage" style="transform: scale({{cardScale}});">
+        <view class="pcard-wrap {{card.beastClass}}">
+          <view class="pcard">
+            <!-- 四圣兽背景底图（缺失时回退 CSS 渐变） -->
+            <image class="pcard-bg" src="{{card.bg}}" mode="aspectFill" />
+            <view class="pcard-shade"></view>
 
-        <!-- 身份区：方形头像 + 名字/签名/Rating -->
-        <view class="pcard-head">
-          <view class="pcard-ava">
-            <image wx:if="{{modal.avatar}}" class="pcard-ava-img" src="{{modal.avatar}}" mode="aspectFill" />
-            <view wx:else class="pcard-ava-fallback" style="background: {{modal.avColor}};">{{modal.initial}}</view>
-            <image class="pcard-frame" src="{{card.frame}}" mode="aspectFill" />
-          </view>
-          <view class="pcard-idbox">
-            <text class="pcard-kicker num">◆ RCU PRO PROFILE</text>
-            <text class="pcard-name">{{modal.name}}</text>
-            <text class="pcard-slogan">“{{card.slogan}}”</text>
-            <view class="pcard-rating">
-              <text class="pcard-rating-label num">RATING</text>
-              <text class="pcard-rating-val num">{{modal.rating}}</text>
+            <!-- 身份区：方形头像 + 名字/签名/Rating -->
+            <view class="pcard-head">
+              <view class="pcard-ava">
+                <image wx:if="{{modal.avatar}}" class="pcard-ava-img" src="{{modal.avatar}}" mode="aspectFill" />
+                <view wx:else class="pcard-ava-fallback" style="background: {{modal.avColor}};">{{modal.initial}}</view>
+                <image class="pcard-frame" src="{{card.frame}}" mode="aspectFill" />
+              </view>
+              <view class="pcard-idbox">
+                <text class="pcard-kicker num">◆ RCU PRO PROFILE</text>
+                <text class="pcard-name">{{modal.name}}</text>
+                <text class="pcard-slogan">“{{card.slogan}}”</text>
+                <view class="pcard-rating">
+                  <text class="pcard-rating-label num">RATING</text>
+                  <text class="pcard-rating-val num">{{modal.rating}}</text>
+                </view>
+              </view>
             </view>
-          </view>
-        </view>
 
-        <!-- 段位字样 + 段位进度 -->
-        <view class="pcard-exp">
-          <image wx:if="{{modal.danIcon && !failedDanIcons[modal.dan]}}" class="pcard-rank-img" src="{{modal.danIcon}}" mode="heightFix" data-dan="{{modal.dan}}" binderror="onDanIconError" aria-label="{{modal.dan}}" />
-          <text wx:else class="pcard-rank-text">{{modal.dan}}</text>
-          <view class="pcard-exp-right">
-            <view class="pcard-exp-line">
-              <text class="pcard-exp-label num">RANK EXP</text>
-              <text class="pcard-exp-val num">{{modal.dp}}<text class="pcard-exp-max"> / {{modal.dpMax}} PT</text></text>
+            <!-- 段位字样 + 段位进度 -->
+            <view class="pcard-exp">
+              <image wx:if="{{modal.danIcon && !failedDanIcons[modal.dan]}}" class="pcard-rank-img" src="{{modal.danIcon}}" mode="aspectFit" data-dan="{{modal.dan}}" binderror="onDanIconError" aria-label="{{modal.dan}}" />
+              <text wx:else class="pcard-rank-text">{{modal.dan}}</text>
+              <view class="pcard-exp-right">
+                <view class="pcard-exp-line">
+                  <text class="pcard-exp-label num">RANK EXP</text>
+                  <text class="pcard-exp-val num">{{modal.dp}}<text class="pcard-exp-max"> / {{modal.dpMax}} PT</text></text>
+                </view>
+                <view class="pcard-exp-bar">
+                  <view class="pcard-exp-fill" style="width: {{modal.progress}}%"></view>
+                </view>
+              </view>
             </view>
-            <view class="pcard-exp-bar">
-              <view class="pcard-exp-fill" style="width: {{modal.progress}}%"></view>
-            </view>
-          </view>
-        </view>
 
-        <!-- 顺位环图 + 图例 + 指标列 -->
-        <view class="pcard-mid">
-          <view class="pcard-donut">
-            <canvas wx:if="{{card.hasChart}}" type="2d" id="cardDonut" class="pcard-donut-canvas"></canvas>
-            <view class="pcard-donut-center">
-              <text class="pcard-donut-val num">{{card.avgRankText}}</text>
+            <!-- 顺位环图 + 图例 + 指标列 -->
+            <view class="pcard-mid">
+              <view class="pcard-donut">
+                <canvas wx:if="{{card.hasChart}}" type="2d" id="cardDonut" class="pcard-donut-canvas"></canvas>
+                <view class="pcard-donut-center">
+                  <text class="pcard-donut-val num">{{card.avgRankText}}</text>
+                </view>
+              </view>
+              <view class="pcard-legend">
+                <view wx:for="{{card.dist}}" wx:key="label" class="pcard-legend-row">
+                  <view class="pcard-legend-dot" style="background: {{item.color}}"></view>
+                  <text class="pcard-legend-label">{{item.label}}</text>
+                  <text class="pcard-legend-val num">{{item.value}}%</text>
+                </view>
+                <view wx:if="{{!card.hasChart}}" class="pcard-legend-empty">暂无对局分布</view>
+              </view>
+              <view class="pcard-metrics">
+                <view class="pcard-metric">
+                  <text class="pcard-metric-label">对局数</text>
+                  <text class="pcard-metric-val num">{{card.games}}</text>
+                  <text class="pcard-metric-unit">半庄</text>
+                </view>
+                <view class="pcard-metric">
+                  <text class="pcard-metric-label">一位率</text>
+                  <text class="pcard-metric-val num">{{modal.winrate}}</text>
+                </view>
+                <view class="pcard-metric">
+                  <text class="pcard-metric-label">连对率</text>
+                  <text class="pcard-metric-val num">{{card.top2rate}}</text>
+                </view>
+                <view class="pcard-metric">
+                  <text class="pcard-metric-label">最长连对</text>
+                  <text class="pcard-metric-val num">{{card.maxTop2}}</text>
+                  <text class="pcard-metric-unit">半庄</text>
+                </view>
+                <view class="pcard-metric">
+                  <text class="pcard-metric-label">最长避四</text>
+                  <text class="pcard-metric-val num">{{card.maxAvoid4}}</text>
+                  <text class="pcard-metric-unit">半庄</text>
+                </view>
+              </view>
             </view>
-          </view>
-          <view class="pcard-legend">
-            <view wx:for="{{card.dist}}" wx:key="label" class="pcard-legend-row">
-              <view class="pcard-legend-dot" style="background: {{item.color}}"></view>
-              <text class="pcard-legend-label">{{item.label}}</text>
-              <text class="pcard-legend-val num">{{item.value}}%</text>
-            </view>
-            <view wx:if="{{!card.hasChart}}" class="pcard-legend-empty">暂无对局分布</view>
-          </view>
-          <view class="pcard-metrics">
-            <view class="pcard-metric">
-              <text class="pcard-metric-label">对局数</text>
-              <text class="pcard-metric-val num">{{card.games}}</text>
-              <text class="pcard-metric-unit">半庄</text>
-            </view>
-            <view class="pcard-metric">
-              <text class="pcard-metric-label">一位率</text>
-              <text class="pcard-metric-val num">{{modal.winrate}}</text>
-            </view>
-            <view class="pcard-metric">
-              <text class="pcard-metric-label">连对率</text>
-              <text class="pcard-metric-val num">{{card.top2rate}}</text>
-            </view>
-            <view class="pcard-metric">
-              <text class="pcard-metric-label">最大连续连对局数</text>
-              <text class="pcard-metric-val num">{{card.maxTop2}}</text>
-              <text class="pcard-metric-unit">半庄</text>
-            </view>
-            <view class="pcard-metric">
-              <text class="pcard-metric-label">最大连续避四局数</text>
-              <text class="pcard-metric-val num">{{card.maxAvoid4}}</text>
-              <text class="pcard-metric-unit">半庄</text>
-            </view>
-          </view>
-        </view>
 
-        <!-- 最近半庄顺位走势 -->
-        <view wx:if="{{card.hasChart}}" class="pcard-trend">
-          <text class="pcard-trend-title num">近 {{card.histLen}} 半庄顺位</text>
-          <view class="pcard-trend-body">
-            <view class="pcard-trend-axis num"><text>1</text><text>2</text><text>3</text><text>4</text></view>
-            <canvas type="2d" id="cardTrend" class="pcard-trend-canvas"></canvas>
-          </view>
-        </view>
+            <!-- 最近半庄顺位走势 -->
+            <view wx:if="{{card.hasChart}}" class="pcard-trend">
+              <text class="pcard-trend-title num">近 {{card.histLen}} 半庄顺位</text>
+              <view class="pcard-trend-body">
+                <view class="pcard-trend-axis num"><text>1</text><text>2</text><text>3</text><text>4</text></view>
+                <canvas type="2d" id="cardTrend" class="pcard-trend-canvas"></canvas>
+              </view>
+            </view>
 
-        <view class="pcard-foot">
-          <text class="pcard-foot-text num">◆ RCU 立直联盟</text>
-          <image class="pcard-logo" src="/images/logo.png" mode="heightFix" />
+            <view class="pcard-foot">
+              <text class="pcard-foot-text num">◆ RCU 立直联盟</text>
+              <image class="pcard-logo" src="/images/logo.png" mode="aspectFit" aria-label="RCU 立直联盟 Logo" />
+            </view>
+          </view>
+          <button class="pcard-poster-btn" bindtap="showPlayerPoster" aria-label="保存或分享 {{modal.name}} 的选手卡片">分享卡片</button>
+          <button class="pcard-detail-btn" bindtap="viewPlayerDetail" aria-label="查看 {{modal.name}} 的详细数据">查看详细数据 <text>→</text></button>
+          <button class="pcard-close" bindtap="closeModal" aria-label="关闭玩家档案">×</button>
         </view>
       </view>
-      <button class="pcard-close" bindtap="closeModal" aria-label="关闭玩家档案">×</button>
     </view>
   </view>
+  <player-share id="playerShare" player="{{modal}}" card="{{card}}" source-time="{{dataUpdatedAt}}" inline="{{false}}" bindgenerated="onPosterGenerated" />
 </view>

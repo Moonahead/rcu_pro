@@ -1,3 +1,4 @@
+<import src="../../templates/player-archive.wxml" />
 <view class="page">
   <!-- 深色顶栏 -->
   <view class="hud-header" style="padding-top: {{statusBarHeight}}px">
@@ -13,6 +14,8 @@
 
   <!-- 主内容 -->
   <view class="main container" style="padding-top: {{statusBarHeight + 56}}px">
+    <loading-progress wx:if="{{progressActive}}" title="正在读取个人档案" compact="{{ready}}" steps="{{progressSteps}}" stage="{{progressStage}}" hint="正在读取个人资料与战绩，请稍候" />
+    <view wx:if="{{profileLoadError}}" class="profile-load-error" aria-role="status"><text>{{profileLoadError}}</text><button bindtap="onShow">重新加载</button></view>
     <!-- 未登录（登录态就绪后才显示，避免已登录时闪一帧） -->
     <view wx:if="{{ready && !loggedIn}}" class="login-card card">
       <view class="login-hero">雀</view>
@@ -22,59 +25,9 @@
     </view>
 
     <!-- 已登录 -->
-    <block wx:if="{{loggedIn}}">
+    <block wx:if="{{ready && loggedIn}}">
     <!-- 选手卡 -->
-    <view class="pcard card">
-      <text class="pcard-watermark num">{{player.id}}</text>
-      <view class="pcard-top">
-        <view class="pcard-avatar-wrap">
-          <image wx:if="{{player.avatar}}" class="pcard-avatar-img hud-corner" src="{{player.avatar}}" mode="aspectFill" />
-          <view wx:else class="pcard-avatar hud-corner" style="background: {{player.avColor}};">{{player.initial}}</view>
-          <view class="pcard-pro num">PRO</view>
-        </view>
-        <view class="pcard-meta">
-          <view class="pcard-cardline">
-            <text class="pcard-cardlabel num">◆ RCU PRO PROFILE</text>
-            <text class="pcard-cardid num">{{player.id}}</text>
-          </view>
-          <view class="pcard-name-line">
-            <text class="pcard-name">{{player.name}}</text>
-            <view class="pcard-online"></view>
-          </view>
-          <text class="pcard-bio">“{{player.bio}}”</text>
-        </view>
-      </view>
-
-      <!-- Rating：右侧大号金色数字 -->
-      <view class="pcard-rating">
-        <view class="pcard-rating-left">
-          <view class="pcard-matches num">{{player.matchCount}} 半庄</view>
-          <text class="pcard-peak num">峰值 R {{player.peakRating}}</text>
-        </view>
-        <view class="pcard-rating-right">
-          <text class="pcard-rating-label">RATING</text>
-          <text class="pcard-rating-val num">{{player.rating}}</text>
-        </view>
-      </view>
-
-      <!-- 段位 + RANK EXP + 进度条 -->
-      <view class="pcard-prog">
-        <view class="pcard-prog-head">
-          <image wx:if="{{player.danIcon}}" class="pcard-dan-img" src="{{player.danIcon}}" mode="heightFix" />
-          <text wx:else class="pcard-dan-text">{{player.dan}}</text>
-          <view class="pcard-exp">
-            <text class="pcard-exp-label num">RANK EXP</text>
-            <view class="pcard-exp-val num">
-              {{player.danPoint}}<text class="pcard-exp-max"> / {{player.danPointMax}} PT</text>
-            </view>
-          </view>
-        </view>
-        <view class="pcard-prog-bar">
-          <view class="pcard-prog-fill" style="width: {{player.progress}}%;"></view>
-        </view>
-        <text class="pcard-prog-gap num">距离下一段还差 {{player.gap}} PT</text>
-      </view>
-    </view>
+    <template is="archiveIdentity" data="{{archive: player, showOnline: true, avatarFailed, danFailed}}" />
 
     <!-- 六宫格统计 -->
     <view class="section">
@@ -85,55 +38,46 @@
         </view>
         <text class="section-note num">常规战术分析</text>
       </view>
-      <view class="stats-grid">
-        <view wx:for="{{stats}}" wx:key="label" class="stat-cell card">
-          <text class="stat-label num">{{item.label}}</text>
-          <view class="stat-value">
-            <text class="stat-num num {{item.tone === 'green' ? 'stat-green' : ''}} {{item.tone === 'orange' ? 'stat-orange' : ''}} {{item.tone === 'blue' ? 'stat-blue' : ''}} {{item.tone === 'emerald' ? 'stat-emerald' : ''}}">{{item.value}}</text>
-            <text wx:if="{{item.unit}}" class="stat-unit num">{{item.unit}}</text>
-          </view>
-          <text class="stat-note">{{item.note}}</text>
-        </view>
-      </view>
+      <template is="archiveMetrics" data="{{stats}}" />
     </view>
 
     <!-- 有对局数据：PT走势 / 顺位分布 / 最近对局 -->
     <block wx:if="{{hasMatches}}">
     <!-- PT 走势 -->
     <view class="section">
-      <view class="chart-card card">
-        <view class="chart-head">
-          <view class="chart-head-left">
-            <view class="chart-title-line">
-              <text class="chart-title num">PT 走势</text>
-              <view class="chart-pt-chip num">{{chartChip}}</view>
+      <view class="profile-trend-card card">
+        <view class="profile-trend-head">
+          <view class="profile-trend-head-left">
+            <view class="profile-trend-title-line">
+              <text class="profile-trend-title num">PT 走势</text>
+              <view class="profile-trend-pt-chip num">{{chartChip}}</view>
             </view>
-            <text class="chart-sub num">{{chartSub}}</text>
+            <text class="profile-trend-sub num">{{chartSub}}</text>
           </view>
-          <view class="chart-tabs">
-            <view class="chart-tab {{chartTab === 'dp' ? 'chart-tab--on' : ''}}" data-tab="dp" bindtap="switchChart">段位点</view>
-            <view class="chart-tab {{chartTab === 'pt' ? 'chart-tab--on' : ''}}" data-tab="pt" bindtap="switchChart">累计PT</view>
-            <view class="chart-tab {{chartTab === 'rating' ? 'chart-tab--on' : ''}}" data-tab="rating" bindtap="switchChart">Rating</view>
+          <view class="profile-trend-tabs">
+            <view class="profile-trend-tab {{chartTab === 'dp' ? 'profile-trend-tab--on' : ''}}" data-tab="dp" bindtap="switchChart">段位点</view>
+            <view class="profile-trend-tab {{chartTab === 'pt' ? 'profile-trend-tab--on' : ''}}" data-tab="pt" bindtap="switchChart">累计PT</view>
+            <view class="profile-trend-tab {{chartTab === 'rating' ? 'profile-trend-tab--on' : ''}}" data-tab="rating" bindtap="switchChart">Rating</view>
           </view>
         </view>
-        <view class="chart-markers num">
+        <view class="profile-trend-markers num">
           <text
             wx:for="{{chartMarkers}}"
             wx:key="name"
-            class="chart-marker {{item.on ? 'chart-marker--on' : ''}}"
+            class="profile-trend-marker {{item.on ? 'profile-trend-marker--on' : ''}}"
           >{{item.name}}</text>
         </view>
-        <view class="chart-canvas-wrap">
-          <canvas type="2d" id="ptChart" class="chart-canvas"></canvas>
-          <view wx:if="{{chartEmpty}}" class="chart-empty">
-            <text class="chart-empty-title">暂无对局数据</text>
-            <text class="chart-empty-sub">录分结算后自动生成走势</text>
+        <view class="profile-trend-canvas-wrap">
+          <canvas type="2d" id="ptChart" class="profile-trend-canvas"></canvas>
+          <view wx:if="{{chartEmpty}}" class="profile-trend-empty">
+            <text class="profile-trend-empty-title">暂无对局数据</text>
+            <text class="profile-trend-empty-sub">录分结算后自动生成走势</text>
           </view>
         </view>
-        <view class="chart-xaxis num">
+        <view class="profile-trend-xaxis num">
           <text>第 1 战</text>
           <text>第 {{chartMid}} 战</text>
-          <text class="chart-xaxis-on">第 {{player.matchCount}} 战 (当前)</text>
+          <text class="profile-trend-xaxis-on">第 {{player.matchCount}} 战 (当前)</text>
         </view>
       </view>
     </view>

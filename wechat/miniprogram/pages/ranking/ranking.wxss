@@ -1,3 +1,4 @@
+@import "../../styles/interactions.wxss";
 /* RCU PRO · 荣誉榜
  * 纸色画布 / 墨绿首席 / 香槟金细节。仅作用于排行页，不覆盖其他 Tab。
  */
@@ -149,27 +150,59 @@ page { background: #f6f3ec; }
 .p-card--3 .p-card-rule { background: #bc9a74; }
 .p-card--pressed { opacity: 0.85; transform: translateY(2rpx); }
 .list-section { margin-top: 34rpx; }
-.rank-board { overflow: hidden; background: #fffdf9; border: 1px solid #e1e0d5; border-radius: 18rpx; animation: rankInA 0.25s ease-out both; }
-.rank-table-head { display: flex; justify-content: space-between; background: #eeeee5; padding: 15rpx 49rpx 15rpx 22rpx; font-size: 18rpx; font-weight: 600; letter-spacing: 2rpx; color: #67725e; }
-.rank-row { position: relative; display: flex; align-items: center; min-height: 126rpx; margin: 0 20rpx; border-bottom: 1px solid #efeee5; gap: 16rpx; }
+/* 群英序列：暖纸底、细密纸纹与报刊分栏，保留段位图标的辨识度。 */
+.rank-board {
+  position: relative;
+  overflow: hidden;
+  background-color: #f5f0e4;
+  background-image: radial-gradient(ellipse at 12% 0%, rgba(255, 253, 246, 0.8), transparent 70%), repeating-linear-gradient(0deg, rgba(101, 78, 43, 0.025) 0, rgba(101, 78, 43, 0.025) 1px, transparent 1px, transparent 3px);
+  border: 1px solid #c9c0ae;
+  border-top: 3px double #626455;
+  border-bottom: 3px double #626455;
+  border-radius: 3rpx;
+  box-shadow: 0 4rpx 12rpx rgba(72, 59, 37, 0.05);
+  animation: paperUnfoldA 0.68s cubic-bezier(0.25, 0.55, 0.3, 1) backwards;
+}
+/* 裁切纸面而不缩放内容；展开首屏后释放长榜单，行数不影响首屏速度。
+ * backwards 在结束后释放裁切，保留原本的纸张阴影；无 JS 等待或交互锁。 */
+.rank-board::after {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  left: 0;
+  right: 0;
+  top: 72rpx;
+  height: 56rpx;
+  transform: translateY(-100%);
+  pointer-events: none;
+  opacity: 0;
+  background: linear-gradient(180deg, transparent, rgba(255, 253, 246, 0.5) 55%, rgba(116, 94, 55, 0.16) 90%, rgba(80, 65, 40, 0.08));
+  animation: paperFoldA 0.68s cubic-bezier(0.25, 0.55, 0.3, 1) backwards;
+}
+.rank-board--paper-b::after { animation-name: paperFoldB; }
+.rank-masthead { display: flex; justify-content: space-between; align-items: center; gap: 12rpx; margin: 0 20rpx; padding: 19rpx 0 16rpx; border-bottom: 3px double #979580; }
+.rank-edition { font-family: 'Noto Serif SC', 'Songti SC', 'STSong', 'SimSun', serif; font-size: 24rpx; font-weight: 700; letter-spacing: 3rpx; color: #353c30; }
+.rank-edition-note { flex-shrink: 0; font-size: 16rpx; letter-spacing: 1rpx; color: #78725f; }
+.rank-table-head { display: flex; justify-content: space-between; margin: 0 20rpx; padding: 13rpx 29rpx 13rpx 2rpx; border-bottom: 1px solid #bfb7a4; font-size: 17rpx; font-weight: 500; letter-spacing: 2rpx; color: #78725f; }
+.rank-row { position: relative; display: flex; align-items: center; min-height: 132rpx; margin: 0 20rpx; border-bottom: 1px solid #d7cebc; gap: 16rpx; }
 .rank-row:last-child { border-bottom: 0; }
-.rank-row--pressed { background: #f0f3e9; }
+.rank-row--pressed { background: rgba(83, 97, 67, 0.07); }
 .ranking-page .rank-row:active { transform: none; }
-.rank-no { width: 40rpx; flex-shrink: 0; text-align: center; font-size: 25rpx; color: #75806d; font-weight: 500; }
-.rank-avatar { display: block; width: 64rpx; height: 64rpx; border-radius: 18rpx; flex-shrink: 0; background: #e6e8de; }
-.rank-avatar--fallback { display: flex; align-items: center; justify-content: center; color: #fff; font-size: 26rpx; }
+.rank-no.num { width: 40rpx; flex-shrink: 0; text-align: center; font-family: Georgia, 'Times New Roman', serif; font-variant-numeric: tabular-nums; font-size: 34rpx; color: #817b68; font-weight: 400; letter-spacing: -1rpx; }
+.rank-avatar { display: block; width: 60rpx; height: 60rpx; border: 1rpx solid rgba(95, 88, 65, 0.18); box-sizing: border-box; border-radius: 3rpx; flex-shrink: 0; background: #e6e1d3; }
+.rank-avatar--fallback { display: flex; align-items: center; justify-content: center; color: #fff; font-family: 'Noto Serif SC', 'Songti SC', 'STSong', 'SimSun', serif; font-size: 26rpx; }
 .rank-meta { flex: 1; min-width: 0; }
-.rank-name { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 27rpx; font-weight: 600; }
-.rank-sub { display: flex; align-items: center; gap: 8rpx; font-size: 19rpx; color: #697465; margin-top: 5rpx; white-space: nowrap; }
+.rank-name { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: 'Noto Serif SC', 'Songti SC', 'STSong', 'SimSun', serif; font-size: 28rpx; font-weight: 700; color: #303a2e; }
+.rank-sub { display: flex; align-items: center; gap: 8rpx; font-size: 18rpx; color: #7b7665; margin-top: 6rpx; white-space: nowrap; }
 .rank-dan-icon { display: block; width: 95rpx; height: 40rpx; flex-shrink: 0; }
-.rank-dan { color: #536c54; flex-shrink: 0; }
+.rank-dan { color: #53644b; flex-shrink: 0; }
 .rank-games { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.rank-separator { color: #a5ac99; }
-.rank-value { display: flex; flex-direction: column; align-items: flex-end; min-width: 122rpx; flex-shrink: 0; }
-.rank-score { font-size: 31rpx; line-height: 1.3; font-weight: 650; color: #234b39; }
-.rank-score-caption { font-size: 17rpx; color: #697465; margin-top: 4rpx; }
-.row-chevron { flex-shrink: 0; color: #98a08f; font-size: 32rpx; margin-left: -8rpx; }
-.ranking-page .load-more { width: 100%; display: flex; justify-content: center; align-items: center; gap: 16rpx; color: #466346; min-height: 90rpx; font-size: 22rpx; background: #f8f9f2; }
+.rank-separator { color: #a39a84; }
+.rank-value { display: flex; flex-direction: column; align-items: flex-end; min-width: 122rpx; padding-left: 14rpx; border-left: 1px solid #d7cebc; flex-shrink: 0; }
+.rank-score.num { font-family: Georgia, 'Times New Roman', serif; font-variant-numeric: tabular-nums; font-size: 34rpx; line-height: 1.2; font-weight: 700; color: #344b37; }
+.rank-score-caption { font-size: 16rpx; color: #7b7665; margin-top: 7rpx; }
+.row-chevron { flex-shrink: 0; color: #9e9681; font-size: 28rpx; margin-left: -8rpx; }
+.ranking-page .load-more { width: 100%; display: flex; justify-content: center; align-items: center; gap: 16rpx; border-top: 1px solid #bfb7a4; color: #60684e; min-height: 86rpx; font-size: 21rpx; background: rgba(225, 216, 193, 0.25); }
 .list-end { display: flex; justify-content: center; align-items: center; gap: 18rpx; padding-top: 28rpx; color: #737c6c; font-size: 19rpx; }
 .list-end view { width: 40rpx; height: 1px; background: #d6dbcb; }
 .ranking-footer { display: flex; flex-direction: column; align-items: center; gap: 8rpx; margin-top: 40rpx; font-size: 19rpx; color: #6b7564; }
@@ -198,15 +231,41 @@ page { background: #f6f3ec; }
 @keyframes syncSpin { to { transform: rotate(360deg); } }
 @keyframes rankInA { from { opacity: 0.5; transform: translateY(6rpx); } to { opacity: 1; transform: none; } }
 @keyframes rankInB { from { opacity: 0.5; transform: translateY(6rpx); } to { opacity: 1; transform: none; } }
+@keyframes paperUnfoldA {
+  0% { clip-path: inset(0 0 calc(100% - 72rpx) 0); opacity: 0.8; transform: translateY(-6rpx); }
+  88% { clip-path: inset(0 0 calc(100% - 100vh) 0); clip-path: inset(0 0 max(0px, calc(100% - 100vh)) 0); opacity: 1; transform: none; }
+  100% { clip-path: inset(0); opacity: 1; transform: none; }
+}
+@keyframes paperUnfoldB {
+  0% { clip-path: inset(0 0 calc(100% - 72rpx) 0); opacity: 0.8; transform: translateY(-6rpx); }
+  88% { clip-path: inset(0 0 calc(100% - 100vh) 0); clip-path: inset(0 0 max(0px, calc(100% - 100vh)) 0); opacity: 1; transform: none; }
+  100% { clip-path: inset(0); opacity: 1; transform: none; }
+}
+@keyframes paperFoldA {
+  0% { top: 72rpx; opacity: 0.8; }
+  88% { top: 100vh; top: min(100%, 100vh); opacity: 0; }
+  100% { top: 100vh; opacity: 0; }
+}
+@keyframes paperFoldB {
+  0% { top: 72rpx; opacity: 0.8; }
+  88% { top: 100vh; top: min(100%, 100vh); opacity: 0; }
+  100% { top: 100vh; opacity: 0; }
+}
+
 
 /* 四圣兽详情沿用现有视觉，仅保留当前使用的样式，移除历代抽屉覆盖。 */
-.modal { position: fixed; inset: 0; z-index: 300; display: flex; align-items: center; justify-content: center; visibility: hidden; }
+.modal { box-sizing: border-box; position: fixed; inset: 0; z-index: 300; display: flex; align-items: center; justify-content: center; visibility: hidden; }
 .modal--show { visibility: visible; }
 .modal-backdrop { position: absolute; inset: 0; background: rgba(8,18,13,0.65); opacity: 0; transition: opacity 0.25s; }
 .modal--show .modal-backdrop { opacity: 1; }
+/* 关闭、卡片、详情入口共同参与适配，不能只缩小卡片外壳。 */
+.pcard-dialog { position: relative; z-index: 1; flex-shrink: 0; }
+.pcard-stage { position: absolute; top: 0; left: 0; width: 660rpx; height: 1064rpx; transform-origin: 0 0; }
 /* ===== 3:4 个人卡片（对齐网页原图） ===== */
 .pcard-wrap {
-  position: relative;
+  position: absolute;
+  top: 86rpx;
+  left: 0;
   z-index: 1;
   width: 660rpx;
   height: 880rpx;
@@ -243,7 +302,7 @@ page { background: #f6f3ec; }
   overflow: hidden;
   display: flex;
   flex-direction: column;
-  gap: 12rpx;
+  gap: 10rpx;
   color: #f2ede0;
   background: linear-gradient(155deg, #13181c 0%, #0d1013 56%, #141a17 100%);
   box-shadow: 0 26rpx 64rpx rgba(0, 0, 0, 0.55), inset 0 0 0 1px rgba(217, 164, 65, 0.22);
@@ -267,29 +326,31 @@ page { background: #f6f3ec; }
 .pcard-mid,
 .pcard-trend,
 .pcard-foot {
+  flex-shrink: 0;
   position: relative;
   z-index: 1;
 }
 
 /* 身份区 */
 .pcard-head {
+  height: 196rpx;
   display: flex;
   align-items: stretch;
   gap: 24rpx;
 }
 .pcard-ava {
   position: relative;
-  width: 216rpx;
-  height: 216rpx;
+  width: 196rpx;
+  height: 196rpx;
   flex-shrink: 0;
 }
 .pcard-ava-img,
 .pcard-ava-fallback {
   position: absolute;
-  left: 16rpx;
-  top: 16rpx;
-  width: 184rpx;
-  height: 184rpx;
+  left: 14rpx;
+  top: 14rpx;
+  width: 168rpx;
+  height: 168rpx;
   border-radius: 12rpx;
   display: block;
   z-index: 1;
@@ -302,13 +363,13 @@ page { background: #f6f3ec; }
   font-weight: 700;
   color: #ffffff;
 }
-/* 方形雕花框：354 画布 + 300 开窗 → 216rpx 框 / 184rpx 头像 */
+/* 方形雕花框与头像按相同比例收紧，给底部品牌区预留空间。 */
 .pcard-frame {
   position: absolute;
   left: 0;
   top: 0;
-  width: 216rpx;
-  height: 216rpx;
+  width: 196rpx;
+  height: 196rpx;
   z-index: 2;
 }
 .pcard-idbox {
@@ -320,6 +381,7 @@ page { background: #f6f3ec; }
 }
 .pcard-kicker {
   font-size: 16rpx;
+  line-height: 20rpx;
   letter-spacing: 3rpx;
   color: rgba(240, 235, 220, 0.5);
 }
@@ -327,16 +389,17 @@ page { background: #f6f3ec; }
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  margin-top: 10rpx;
-  font-size: 52rpx;
+  margin-top: 6rpx;
+  font-size: 46rpx;
   font-weight: 700;
   letter-spacing: 2rpx;
   line-height: 1.1;
   color: #ffffff;
 }
 .pcard-slogan {
-  margin-top: 8rpx;
-  font-size: 22rpx;
+  margin-top: 6rpx;
+  font-size: 20rpx;
+  line-height: 26rpx;
   color: rgba(240, 235, 220, 0.6);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -349,12 +412,13 @@ page { background: #f6f3ec; }
   align-items: flex-end;
 }
 .pcard-rating-label {
-  font-size: 15rpx;
+  font-size: 14rpx;
+  line-height: 18rpx;
   letter-spacing: 3rpx;
   color: rgba(240, 235, 220, 0.42);
 }
 .pcard-rating-val {
-  font-size: 64rpx;
+  font-size: 56rpx;
   font-weight: 700;
   line-height: 1.02;
   color: #e6c37a;
@@ -363,17 +427,18 @@ page { background: #f6f3ec; }
 /* 段位字样 + RANK EXP */
 .pcard-exp {
   display: flex;
-  align-items: flex-start;
-  gap: 26rpx;
-  padding-top: 4rpx;
+  align-items: center;
+  gap: 22rpx;
+  min-height: 64rpx;
 }
 .pcard-rank-img {
-  height: 96rpx;
-  width: auto;
+  height: 64rpx;
+  width: 152rpx;
   flex-shrink: 0;
 }
 .pcard-rank-text {
-  font-size: 44rpx;
+  font-size: 36rpx;
+  line-height: 54rpx;
   font-weight: 700;
   color: #e6c37a;
 }
@@ -382,8 +447,8 @@ page { background: #f6f3ec; }
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 10rpx;
-  padding-top: 8rpx;
+  gap: 8rpx;
+  line-height: 1.2;
 }
 .pcard-exp-line {
   display: flex;
@@ -426,13 +491,13 @@ page { background: #f6f3ec; }
 }
 .pcard-donut {
   position: relative;
-  width: 190rpx;
-  height: 190rpx;
+  width: 176rpx;
+  height: 176rpx;
   flex-shrink: 0;
 }
 .pcard-donut-canvas {
-  width: 190rpx;
-  height: 190rpx;
+  width: 176rpx;
+  height: 176rpx;
 }
 .pcard-donut-center {
   position: absolute;
@@ -447,7 +512,7 @@ page { background: #f6f3ec; }
   color: #f2ede0;
 }
 .pcard-legend {
-  width: 168rpx;
+  width: 156rpx;
   flex-shrink: 0;
   display: flex;
   flex-direction: column;
@@ -488,14 +553,17 @@ page { background: #f6f3ec; }
   display: flex;
   align-items: baseline;
   gap: 8rpx;
-  padding: 8rpx 0;
-  border-top: 1px solid rgba(240, 235, 220, 0.1);
+  padding: 6rpx 0;
+  line-height: 30rpx;
+  white-space: nowrap;
+  border-top: 1rpx solid rgba(240, 235, 220, 0.1);
 }
 .pcard-metric:first-child {
   border-top: none;
 }
 .pcard-metric-label {
   flex: 1;
+  min-width: 0;
   text-align: right;
   font-size: 17rpx;
   color: rgba(240, 235, 220, 0.55);
@@ -517,6 +585,7 @@ page { background: #f6f3ec; }
   gap: 4rpx;
 }
 .pcard-trend-title {
+  line-height: 24rpx;
   font-size: 18rpx;
   letter-spacing: 1rpx;
   color: rgba(240, 235, 220, 0.6);
@@ -538,7 +607,8 @@ page { background: #f6f3ec; }
 }
 .pcard-trend-canvas {
   flex: 1;
-  height: 150rpx;
+  min-width: 0;
+  height: 120rpx;
 }
 
 /* 底栏 */
@@ -547,16 +617,19 @@ page { background: #f6f3ec; }
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 6rpx;
+  gap: 4rpx;
 }
 .pcard-foot-text {
+  line-height: 24rpx;
   font-size: 18rpx;
   letter-spacing: 3rpx;
   color: rgba(240, 235, 220, 0.55);
 }
 .pcard-logo {
+  display: block;
+  flex-shrink: 0;
   height: 38rpx;
-  width: auto;
+  width: 114rpx;
   opacity: 0.9;
 }
 
@@ -565,13 +638,46 @@ page { background: #f6f3ec; }
   .ranking-main { padding-left: 24rpx; padding-right: 24rpx; }
   .section-kicker { display: none; }
   .rank-row { gap: 12rpx; margin-left: 14rpx; margin-right: 14rpx; }
-  .rank-no { width: 37rpx; }
+  .rank-no.num { width: 37rpx; }
   .rank-avatar { width: 56rpx; height: 56rpx; }
-  .rank-value { min-width: 114rpx; }
+  .rank-value { min-width: 108rpx; padding-left: 10rpx; }
   .rank-name { font-size: 26rpx; }
   .rank-sub { gap: 5rpx; }
 }
+/* 横屏时容器仍限制为 430px，列表字号与分栏不随屏幕宽度膨胀。 */
+@media (min-width: 600px) {
+  .rank-masthead { margin: 0 10px; padding: 10px 0 8px; gap: 6px; }
+  .rank-edition { font-size: 12px; letter-spacing: 1.5px; }
+  .rank-edition-note { font-size: 8px; letter-spacing: 0.5px; }
+  .rank-table-head { margin: 0 10px; padding: 7px 25px 7px 1px; font-size: 9px; letter-spacing: 1px; }
+  .rank-row { min-height: 66px; margin: 0 10px; gap: 8px; }
+  .rank-no.num { width: 20px; font-size: 17px; letter-spacing: -0.5px; }
+  .rank-avatar { width: 30px; height: 30px; }
+  .rank-avatar--fallback { font-size: 13px; }
+  .rank-name { font-size: 14px; }
+  .rank-sub { gap: 4px; font-size: 9px; margin-top: 3px; }
+  .rank-dan-icon { width: 48px; height: 20px; }
+  .rank-value { min-width: 61px; padding-left: 7px; }
+  .rank-score.num { font-size: 17px; }
+  .rank-score-caption { font-size: 8px; margin-top: 4px; }
+  .row-chevron { font-size: 14px; margin-left: -4px; }
+  .ranking-page .load-more { min-height: 43px; font-size: 11px; gap: 8px; }
+}
 @media (prefers-reduced-motion: reduce) {
-  .podium, .rank-board, .refresh-icon--busy { animation: none; }
+  .podium, .rank-board, .rank-board::after, .refresh-icon--busy { animation: none !important; }
   .pcard-wrap, .modal-backdrop { transition: none; }
 }
+
+/* 卡片仍是第一层预览，完整档案由独立页面承载。 */
+.ranking-page .pcard-detail-btn {
+  position: absolute; top: calc(100% + 18rpx); left: 0;
+  width: 100%; height: 80rpx; line-height: 1.2; display: flex; align-items: center;
+  justify-content: center; gap: 16rpx; flex-shrink: 0;
+  border: 1rpx solid rgba(217,164,65,0.5); border-radius: 12rpx;
+  background: rgba(10,20,17,0.78); color: #f1dfb5; font-size: 24rpx;
+}
+.pcard-detail-btn:active { background: rgba(52,74,57,0.95); }
+
+/* 保存入口和详情入口共用原有 80rpx 操作区，不增加弹窗高度。 */
+.ranking-page .pcard-detail-btn { left: 266rpx; width: 394rpx; }
+.ranking-page .pcard-poster-btn { position: absolute; top: calc(100% + 18rpx); left: 0; width: 250rpx; height: 80rpx; margin: 0; padding: 0; display: flex; align-items: center; justify-content: center; line-height: 1.2; background: #e6d2a5; color: #263e30; font-size: 24rpx; border-radius: 12rpx; }

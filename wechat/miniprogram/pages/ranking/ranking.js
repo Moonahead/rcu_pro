@@ -1,5 +1,8 @@
+const { getProfileStore } = require('../../utils/siteProfileCache')
+const { playerShare } = require('../../utils/playerShare')
 const { danColor, danChip, avatarColor, danIcon } = require('../../utils/data')
-const { BACKGROUNDS, AVATAR_FRAME } = require('../../utils/cardAssets')
+const { buildPlayerCard, RANK_COLORS } = require('../../utils/playerCard')
+const { cardLayout } = require('../../utils/cardLayout')
 
 // 榜单快照的最长有效期：超过则进入榜单页时后台重新抓取源站
 const REFRESH_INTERVAL = 60 * 1000
@@ -9,19 +12,6 @@ const RENDER_STEP = 60
 // fetchRanking 按 players.json 原顺序写快照；源站已排好段位榜，不能跨段位只比较 DP。
 const DP_MIN_GAMES = 30
 const RATING_MIN_GAMES = 10
-
-// 四圣兽：按最近一场半庄顺位选卡片主色（1 朱雀 / 2 青龙 / 3 白虎 / 4 玄武）
-const BEASTS = {
-  1: { key: 'zhuque', name: '朱雀', color: '#d96a4a' },
-  2: { key: 'qinglong', name: '青龙', color: '#4f9a80' },
-  3: { key: 'baihu', name: '白虎', color: '#c9d2d8' },
-  4: { key: 'xuanwu', name: '玄武', color: '#6b7f95' },
-}
-const BEAST_FALLBACK = BEASTS[1]
-
-// 顺位配色（对齐网页原图）：一位金 / 二位橙 / 三位蓝灰 / 四位红
-const RANK_COLORS = ['#e2b452', '#e08a3c', '#8fa6be', '#c9646a']
-const RANK_LABELS = ['一位', '二位', '三位', '四位']
 
 // 第三方榜单玩家（league_ranking）→ 页面展示字段
 function mapLeaguePlayer(p, rank) {
@@ -67,6 +57,8 @@ Page({
     dpMinGames: DP_MIN_GAMES,
     ratingMinGames: RATING_MIN_GAMES,
     loading: true,
+    progressActive: true, progressStage: 0,
+    progressSteps: ['读取快照', '整理排行'],
     syncing: false,
     syncStatus: 'idle',
     syncTimeText: '',
@@ -80,6 +72,7 @@ Page({
     list: [],
     modal: null,
     modalVisible: false,
+    ...cardLayout(),
     card: {},
     // 源站生成时间，与云端同步时间分别展示。
     dataUpdatedAt: '',
@@ -88,13 +81,38 @@ Page({
     totalCount: 0,
     // 切换榜单时的入场动画名（A/B 交替以重新触发动画）
     animName: 'rankInA',
+    // 纸面与领奖台分别控制；数据更新不重播展开动画。
+    paperAnimName: 'paperUnfoldA',
   },
 
   onLoad() {
     this.setData({ statusBarHeight: getApp().globalData.statusBarHeight || 0 })
+    this.updateCardLayout()
+  },
+
+  updateCardLayout(callback) {
+    const info = typeof wx.getWindowInfo === 'function' ? wx.getWindowInfo()
+      : typeof wx.getSystemInfoSync === 'function' ? wx.getSystemInfoSync() : {}
+    const capsule = typeof wx.getMenuButtonBoundingClientRect === 'function'
+      ? wx.getMenuButtonBoundingClientRect() : {}
+    this.setData(cardLayout(info, capsule, this.data.statusBarHeight), callback)
+  },
+
+  onResize() {
+    // setData 回调在视图更新后执行，画布使用新尺寸，避免旋转后的旧尺寸残留。
+    this.updateCardLayout(() => {
+      if (this.data.modalVisible && this.data.card.hasChart) {
+        this.drawCardDonut(this.data.card.dist)
+        this.drawCardTrend(this.data.card.ranks)
+      }
+    })
   },
 
   onShow() {
+    // Tab 保留页面节点，再次进入时交替动画名；首次由数据出现触发。
+    if (this._leaguePlayers && !this.data.modalVisible) {
+      this.setData({ paperAnimName: this.data.paperAnimName === 'paperUnfoldA' ? 'paperUnfoldB' : 'paperUnfoldA' })
+    }
     if (typeof this.getTabBar === 'function' && this.getTabBar()) {
       this.getTabBar().setData({ selected: 0 })
     }
@@ -103,23 +121,28 @@ Page({
   },
 
   // ===== 站点榜单：通过云函数读快照（服务端读，避免前端权限/1MB 限制） =====
+  onUnload() { this._destroyed = true },
+
   async buildData() {
-    if (this._loadingSnapshot) return
+    if (this._destroyed || this._loadingSnapshot || this._refreshing) return
     this._loadingSnapshot = true
-    this.setData({ loading: !this._leaguePlayers })
+    this.setData({ loading: !this._leaguePlayers, progressActive: true, progressStage: 0, progressSteps: ['读取快照', '整理排行'] })
     try {
       const data = await this.fetchSnapshot()
+      if (this._destroyed) return
+      this.setData({ progressStage: 1 })
       this.acceptSnapshot(data)
       // 页面首次打开读取已有快照，过期时在后台同步，不阻挡浏览。
       await this.refreshIfStale(data.syncedAt)
     } catch (e) {
+      if (this._destroyed) return
       this._lastRefreshError = '读取快照失败：' + ((e && (e.errMsg || e.message)) || String(e))
       // 不用演示数据冒充实时榜单；已有数据时保留，首次失败时尝试同步。
-      this.setData({ loading: false, syncStatus: 'error' })
+      this.setData({ syncStatus: 'error' })
       await this.refreshIfStale(0)
     } finally {
       this._loadingSnapshot = false
-      this.setData({ loading: false })
+      if (!this._destroyed) this.setData({ loading: false, progressActive: false })
     }
   },
 
@@ -129,6 +152,7 @@ Page({
     }
     this._leaguePlayers = data.players
     const source = data.generated_at || ''
+    getProfileStore(wx).setVersion(source)
     this.setData({
       ...this.applyLeague(data.players),
       hasSnapshot: true,
@@ -136,6 +160,7 @@ Page({
       sourceTimeText: String(source).replace('T', ' ').slice(0, 16),
       syncTimeText: this.formatSyncTime(data.syncedAt),
       syncStatus: 'ready',
+      progressActive: false,
       loading: false,
     })
   },
@@ -161,21 +186,26 @@ Page({
 
   // 快照超过 REFRESH_INTERVAL 时调用 fetchRanking 重新爬取源站数据；返回是否成功
   async refreshIfStale(syncedAt) {
-    if (this._refreshing) return false
+    if (this._destroyed || this._refreshing) return false
     const at = syncedAt ? new Date(syncedAt).getTime() : 0
     if (at && Date.now() - at < REFRESH_INTERVAL) return true
     this._refreshing = true
     this._lastRefreshError = ''
-    this.setData({ syncing: true, syncStatus: 'syncing' })
+    this.setData({ syncing: true, syncStatus: 'syncing', loading: !this._leaguePlayers, progressActive: true, progressStage: 0, progressSteps: ['同步官网', '读取新快照', '整理排行'] })
     try {
       const { result } = await wx.cloud.callFunction({ name: 'fetchRanking' })
+      if (this._destroyed) return false
       if (!(result && result.ok)) {
         throw new Error((result && result.msg) || 'fetchRanking 返回失败')
       }
+      this.setData({ progressStage: 1 })
       const data = await this.fetchSnapshot()
+      if (this._destroyed) return false
+      this.setData({ progressStage: 2 })
       this.acceptSnapshot(data)
       return true
     } catch (e) {
+      if (this._destroyed) return false
       const raw = (e && (e.errMsg || e.message)) || String(e)
       this._lastRefreshError = raw
       this.setData({ syncStatus: 'error' })
@@ -187,14 +217,15 @@ Page({
       return false
     } finally {
       this._refreshing = false
-      this.setData({ syncing: false, loading: false })
+      if (!this._destroyed) this.setData({ syncing: false, loading: false, progressActive: false })
     }
   },
 
   // 手动同步仅刷新网页快照，不涉及录分或结算。
   async manualRefresh() {
-    if (this._refreshing) return
+    if (this._refreshing || this._loadingSnapshot) return
     const ok = await this.refreshIfStale(0)
+    if (this._destroyed) return
     if (ok) {
       wx.showToast({ title: '已同步网页榜单', icon: 'none' })
     } else {
@@ -204,6 +235,22 @@ Page({
         showCancel: false,
       })
     }
+  },
+
+  async onPullDownRefresh() {
+    try { await this.manualRefresh() }
+    finally { if (wx.stopPullDownRefresh) wx.stopPullDownRefresh() }
+  },
+
+  showPlayerPoster() {
+    const component = this.selectComponent('#playerShare')
+    if (component) component.open()
+  },
+  onPosterGenerated(e) { this._poster = e.detail },
+  onShareAppMessage(options = {}) {
+    const target = options.target && options.target.dataset
+    const selected = target && target.uid ? { uid: target.uid, name: target.name } : this.data.modalVisible ? this.data.modal : null
+    return playerShare(selected, this._poster)
   },
 
   // 网页默认口径：段位榜按源站顺序筛选，Rating 榜满 10 局后按 r 降序。
@@ -285,6 +332,7 @@ Page({
     this.setData({
       mode,
       animName: this.data.animName === 'rankInA' ? 'rankInB' : 'rankInA',
+      paperAnimName: this.data.paperAnimName === 'paperUnfoldA' ? 'paperUnfoldB' : 'paperUnfoldA',
       ...next,
     })
   },
@@ -296,10 +344,15 @@ Page({
   },
 
   openPlayer(e) {
+    this.updateCardLayout()
     const item = e.currentTarget.dataset.item
     const hist = this._histMap ? this._histMap[String(item.uid)] : null
     const card = this.buildCard(item, hist)
     this.setData({ modal: item, card, modalVisible: true })
+    // 浏览卡片时预读完整档案；进入详情共用请求，预读失败不打扰卡片。
+    if (/^\d{1,12}$/.test(String(item.uid || ''))) {
+      getProfileStore(wx).fetch(String(item.uid)).catch(() => {})
+    }
     if (card.hasChart) {
       // 等弹层渲染完成后再画布绘图
       setTimeout(() => {
@@ -313,6 +366,23 @@ Page({
       // 站点玩家但快照里没带 history：用 site_matches 补
       this.loadCardSiteHistory(item)
     }
+  },
+
+  viewPlayerDetail() {
+    const item = this.data.modal
+    if (!item || !this.data.modalVisible || this._openingDetail) return
+    const uid = String(item.uid == null ? '' : item.uid)
+    if (!/^\d{1,12}$/.test(uid)) {
+      wx.showToast({ title: '该选手暂无官网档案', icon: 'none' })
+      return
+    }
+    this._openingDetail = true
+    wx.navigateTo({
+      url: '/pages/player-detail/player-detail?uid=' + encodeURIComponent(uid),
+      success: () => this.closeModal(),
+      fail: () => wx.showToast({ title: '详情页打开失败，请重试', icon: 'none' }),
+      complete: () => { this._openingDetail = false },
+    })
   },
 
   // 站点玩家：按 uid 从 site_matches 查最近对局，补环图与走势
@@ -400,63 +470,9 @@ Page({
       })
   },
 
-  // 卡片数据：顺位分布 / 平均顺位 / 四圣兽主题（按最近一场顺位）
+  // 卡片数据：顺位分布 / 平均顺位 / 四圣兽主题（按最近有效整数顺位）
   buildCard(item, hist) {
-    const ranks = hist && Array.isArray(hist.rank) ? hist.rank.filter((r) => r >= 1 && r <= 4) : []
-    const n = ranks.length
-    let dist = []
-    if (n) {
-      const counts = [0, 0, 0, 0]
-      ranks.forEach((r) => counts[Math.round(r) - 1]++)
-      dist = counts.map((c, i) => ({
-        label: RANK_LABELS[i],
-        value: Math.round((c / n) * 1000) / 10,
-        color: RANK_COLORS[i],
-      }))
-    }
-    const lastRank = n ? Math.round(ranks[n - 1]) : 0
-    const beast = BEASTS[lastRank] || BEAST_FALLBACK
-    const avg = n ? ranks.reduce((a, b) => a + b, 0) / n : 0
-
-    // 连对 / 避四的最长连续纪录：优先用抓取时按完整 history 算好的值
-    let maxTop2 = 0
-    let runTop2 = 0
-    let maxAvoid4 = 0
-    let runNoFour = 0
-    ranks.forEach((r) => {
-      if (r < 2.5) {
-        runTop2++
-        maxTop2 = Math.max(maxTop2, runTop2)
-      } else {
-        runTop2 = 0
-      }
-      if (r !== 4) {
-        runNoFour++
-        maxAvoid4 = Math.max(maxAvoid4, runNoFour)
-      } else {
-        runNoFour = 0
-      }
-    })
-    if (hist && hist.maxTop2 != null) maxTop2 = hist.maxTop2
-    if (hist && hist.maxAvoid4 != null) maxAvoid4 = hist.maxAvoid4
-
-    return {
-      hasChart: n >= 2,
-      histLen: n,
-      ranks,
-      dist,
-      avgRankText:
-        avg > 0 ? avg.toFixed(2) : item.avgord && item.avgord !== '—' ? item.avgord : '—',
-      slogan: item.slogan || '这个人很懒，还没有签名',
-      games: item.games || 0,
-      top2rate: item.top2rate || '—',
-      maxTop2,
-      maxAvoid4,
-      beastClass: 'pcard--' + beast.key,
-      beastName: beast.name,
-      bg: BACKGROUNDS[lastRank] || BACKGROUNDS[1],
-      frame: AVATAR_FRAME,
-    }
+    return buildPlayerCard(item, hist)
   },
 
   // 环状图：顺位分布
